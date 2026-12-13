@@ -50,5 +50,39 @@ class TestArtExhibitor(unittest.TestCase):
         self.assertEqual(nfts[0].contract_address, "0x12345")
         self.assertEqual(nfts[0].token_id, "123")
 
+    def test_get_nfts_fetches_only_requested_wallet(self):
+        self.exhibitor.get_nfts("0xWalletA")
+        self.exhibitor.get_nfts("0xWalletB")
+
+        fetched = [c.args[0] for c in self.exhibitor.fetcher.fetch_nfts.call_args_list]
+        self.assertEqual(fetched, ["0xWalletA", "0xWalletB"])
+        self.assertEqual(self.exhibitor.get_wallets(), ["0xWalletA", "0xWalletB"])
+
+    def test_get_nfts_uses_cache(self):
+        self.exhibitor.get_nfts("0xTestWallet")
+        self.exhibitor.get_nfts("0xTestWallet")
+        self.exhibitor.fetcher.fetch_nfts.assert_called_once_with("0xTestWallet")
+
+    def test_get_nfts_caches_empty_wallet(self):
+        self.exhibitor.fetcher.fetch_nfts.return_value = []
+        self.assertEqual(self.exhibitor.get_nfts("0xEmptyWallet"), [])
+        self.assertEqual(self.exhibitor.get_nfts("0xEmptyWallet"), [])
+        self.exhibitor.fetcher.fetch_nfts.assert_called_once_with("0xEmptyWallet")
+
+    def test_get_nfts_failure_does_not_track_wallet(self):
+        self.exhibitor.fetcher.fetch_nfts.side_effect = RuntimeError("OpenSea down")
+        with self.assertRaises(RuntimeError):
+            self.exhibitor.get_nfts("0xBadWallet")
+        self.assertNotIn("0xBadWallet", self.exhibitor.get_wallets())
+        self.assertNotIn("0xBadWallet", self.exhibitor.nft_data)
+
+    def test_refresh_wallet(self):
+        self.exhibitor.add_wallet("0xTestWallet")
+        self.exhibitor.add_wallet("0xOther")
+        self.exhibitor.refresh_wallet("0xTestWallet")
+        self.exhibitor.fetcher.fetch_nfts.assert_called_once_with("0xTestWallet")
+        self.assertIn("0xTestWallet", self.exhibitor.nft_data)
+        self.assertNotIn("0xOther", self.exhibitor.nft_data)
+
 if __name__ == "__main__":
     unittest.main()

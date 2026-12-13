@@ -22,13 +22,23 @@ class ArtExhibitor:
     def get_wallets(self) -> List[str]:
         return self.wallets
 
+    def refresh_wallet(self, address: str):
+        """Re-fetch and cache the NFTs for a single tracked wallet."""
+        self.nft_data[address] = self.fetcher.fetch_nfts(address)
+
     def refresh_nfts(self):
+        """Re-fetch and cache the NFTs for every tracked wallet."""
         for wallet in self.wallets:
-            self.nft_data[wallet] = self.fetcher.fetch_nfts(wallet)
+            self.refresh_wallet(wallet)
 
     def get_nfts(self, address: str) -> List[NFTMetadata]:
-        if self.nft_data.get(address) is None:
-            if address not in self.wallets:
-                self.add_wallet(address)
-            self.refresh_nfts()
-        return self.nft_data.get(address)
+        """Return the NFTs for `address`, fetching only that wallet on a cache miss.
+
+        The wallet is tracked only once its fetch succeeds, so a failed lookup
+        doesn't leave an empty wallet behind.
+        """
+        if address not in self.nft_data:
+            nfts = self.fetcher.fetch_nfts(address)
+            self.add_wallet(address)
+            self.nft_data[address] = nfts
+        return self.nft_data[address]
