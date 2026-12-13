@@ -1,8 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Slideshow from "./components/Slideshow";
 import ControlPanel from "./components/ControlPanel";
 import { GearIcon } from "./components/icons";
 import { fetchWalletsAPI, removeWalletAPI } from "./services/api";
+import { useWalletNFTs } from "./hooks/useWalletNFTs";
+import { buildPlaylist } from "./utils/playlist";
 
 // How long the header stays visible after the page loads, before auto-hiding.
 export const HEADER_INTRO_MS = 3000;
@@ -16,6 +18,11 @@ function App() {
   const [panelOpen, setPanelOpen] = useState(false);
   const [intro, setIntro] = useState(true);
   const gearRef = useRef(null);
+
+  // NFT data is loaded once here and shared by the slideshow and the Control Panel.
+  const { walletNFTs, loading: nftsLoading, error: nftsError } = useWalletNFTs(wallets);
+  // Collections come in the next step; with none enabled, every NFT is shown.
+  const playlist = useMemo(() => buildPlaylist(walletNFTs, []), [walletNFTs]);
 
   // Show the header briefly on load so it's clear where the settings are.
   useEffect(() => {
@@ -110,7 +117,13 @@ function App() {
       </header>
 
       <main className="flex flex-1 flex-col">
-        <Slideshow wallets={wallets} interval={settings.interval} background={settings.background} />
+        <Slideshow
+          items={playlist}
+          loading={nftsLoading}
+          error={nftsError}
+          interval={settings.interval}
+          background={settings.background}
+        />
       </main>
 
       {panelOpen && (
