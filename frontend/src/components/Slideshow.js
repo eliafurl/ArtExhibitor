@@ -9,6 +9,7 @@ function Slideshow({ wallets, interval }) {
   const [nfts, setNfts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [current, setCurrent] = useState(0);
 
   useEffect(() => {
     // Ignore results from a fetch that was superseded by a newer wallet list.
@@ -23,6 +24,7 @@ function Slideshow({ wallets, interval }) {
 
       const failed = wallets.filter((_, i) => results[i].status === "rejected");
       setNfts(results.flatMap((r) => (r.status === "fulfilled" ? r.value : [])));
+      setCurrent(0);
       if (failed.length === wallets.length) {
         setError("Failed to load NFTs. Please try again.");
       } else if (failed.length > 0) {
@@ -45,29 +47,48 @@ function Slideshow({ wallets, interval }) {
   }, [wallets]);
 
   const sliderSettings = {
-    dots: true,
-    infinite: true,
+    // Dots don't scale to large collections; a counter is shown instead.
+    dots: false,
+    arrows: false,
+    infinite: nfts.length > 1,
     speed: 500,
     slidesToShow: 1,
     slidesToScroll: 1,
     autoplay: true,
     autoplaySpeed: interval,
+    pauseOnHover: true,
+    afterChange: setCurrent,
   };
 
+  const status = loading
+    ? "Loading NFTs..."
+    : nfts.length === 0 && !error
+    ? "No NFTs found. Add a wallet to get started."
+    : null;
+
   return (
-    <div>
-      <h2>NFT Slideshow</h2>
-      {loading && <p>Loading NFTs...</p>}
-      {error && <p style={{ color: "red" }}>{error}</p>}
-      {!loading && nfts.length === 0 && <p>No NFTs found. Add a wallet to get started.</p>}
-      {nfts.length > 0 && (
-        <Slider {...sliderSettings}>
-          {nfts.map((nft, index) => (
-            <NFTCard key={`${nft.contract_address}:${nft.token_id}:${index}`} nft={nft} />
-          ))}
-        </Slider>
+    <section aria-label="NFT slideshow" className="flex flex-1 flex-col justify-center px-4 py-8">
+      {error && (
+        <p role="alert" className="mb-4 text-center text-sm text-red-600">
+          {error}
+        </p>
       )}
-    </div>
+      {status && <p className="text-center text-lg text-neutral-500">{status}</p>}
+      {!loading && nfts.length > 0 && (
+        <div className="mx-auto w-full max-w-5xl">
+          <Slider {...sliderSettings}>
+            {nfts.map((nft, index) => (
+              <NFTCard key={`${nft.contract_address}:${nft.token_id}:${index}`} nft={nft} />
+            ))}
+          </Slider>
+          {nfts.length > 1 && (
+            <p className="mt-3 text-center text-sm tabular-nums text-neutral-400" aria-live="polite">
+              {current + 1} / {nfts.length}
+            </p>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
 

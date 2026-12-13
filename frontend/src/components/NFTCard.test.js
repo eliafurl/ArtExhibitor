@@ -35,4 +35,11 @@ describe("NFTCard Component", () => {
     expect(imageElement).toHaveAttribute("src", "https://arweave.net/c354rSc2YXAYmeRgmAM3dEoRoOPY9Fdwy_tWHLtCEWI");
     expect(imageElement).toHaveAttribute("alt", "NFT Image");
   });
+
+  test("omits the artist line when no artist is provided", () => {
+    render(<NFTCard nft={{ name: "Artwork 3", image_url: "x.png" }} />);
+
+    expect(screen.getByText("Artwork 3")).toBeInTheDocument();
+    expect(screen.queryByText("Unknown Artist")).not.toBeInTheDocument();
+  });
 });

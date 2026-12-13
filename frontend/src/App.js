@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Slideshow from "./components/Slideshow";
 import ControlPanel from "./components/ControlPanel";
+import { GearIcon } from "./components/icons";
 import { fetchWalletsAPI, removeWalletAPI } from "./services/api";
 
 // Ethereum addresses are case-insensitive, so compare them lowercased.
@@ -9,6 +10,13 @@ const sameWallet = (a, b) => a.toLowerCase() === b.toLowerCase();
 function App() {
   const [wallets, setWallets] = useState([]);
   const [settings, setSettings] = useState({ interval: 3000 });
+  const [panelOpen, setPanelOpen] = useState(false);
+  const gearRef = useRef(null);
+
+  const closePanel = useCallback(() => {
+    setPanelOpen(false);
+    gearRef.current?.focus(); // Return focus to the button that opened the panel
+  }, []);
 
   // Load the wallets the backend is already tracking.
   useEffect(() => {
@@ -64,17 +72,36 @@ function App() {
   };
 
   return (
-    <div>
-      <header>
-        <h1>Art Exhibitor</h1>
+    <div className="flex min-h-screen flex-col bg-white">
+      <header className="flex h-16 shrink-0 items-center justify-between bg-chrome px-6 sm:px-16">
+        <h1 className="text-xl font-bold text-white">Art Exhibitor</h1>
+        <button
+          ref={gearRef}
+          type="button"
+          onClick={() => setPanelOpen(true)}
+          aria-label="Open control panel"
+          aria-haspopup="dialog"
+          aria-expanded={panelOpen}
+          className="rounded-full p-1 text-neutral-700 transition hover:text-neutral-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-neutral-700"
+        >
+          <GearIcon className="h-9 w-9" />
+        </button>
       </header>
-      <ControlPanel
-        onAddWallet={addWallet}
-        onRemoveWallet={removeWallet}
-        onUpdateSettings={updateSettings}
-        wallets={wallets}
-      />
-      <Slideshow wallets={wallets} interval={settings.interval} />
+
+      <main className="flex flex-1 flex-col">
+        <Slideshow wallets={wallets} interval={settings.interval} />
+      </main>
+
+      {panelOpen && (
+        <ControlPanel
+          onAddWallet={addWallet}
+          onRemoveWallet={removeWallet}
+          onUpdateSettings={updateSettings}
+          onClose={closePanel}
+          wallets={wallets}
+          interval={settings.interval}
+        />
+      )}
     </div>
   );
 }
