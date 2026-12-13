@@ -1,6 +1,6 @@
 import React from "react";
-import { render, fireEvent, screen, waitFor } from "@testing-library/react";
-import App from "./App";
+import { act, render, fireEvent, screen, waitFor } from "@testing-library/react";
+import App, { HEADER_INTRO_MS } from "./App";
 import { fetchWalletsAPI, fetchNFTsAPI, removeWalletAPI } from "./services/api";
 
 jest.mock("./services/api", () => ({
@@ -152,5 +152,45 @@ describe("App Component", () => {
     openPanel();
     fireEvent.click(screen.getByRole("tab", { name: "Display" }));
     expect(screen.getByRole("radio", { name: "Black" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  describe("header auto-hide", () => {
+    const header = () => screen.getByRole("banner");
+    const endIntro = () => act(() => jest.advanceTimersByTime(HEADER_INTRO_MS));
+
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    test("is visible on load, then auto-hides once wallets are shown", async () => {
+      fetchWalletsAPI.mockResolvedValue(["0xAAA"]);
+      render(<App />);
+      await waitFor(() => expect(fetchNFTsAPI).toHaveBeenCalled());
+
+      expect(header()).toHaveAttribute("data-autohide", "false");
+      endIntro();
+      expect(header()).toHaveAttribute("data-autohide", "true");
+      expect(header().className).toContain("hover:opacity-100");
+    });
+
+    test("stays visible while there are no wallets", async () => {
+      render(<App />);
+      await waitFor(() => expect(fetchWalletsAPI).toHaveBeenCalled());
+
+      endIntro();
+      expect(header()).toHaveAttribute("data-autohide", "false");
+    });
+
+    test("stays visible while the control panel is open", async () => {
+      fetchWalletsAPI.mockResolvedValue(["0xAAA"]);
+      render(<App />);
+      await waitFor(() => expect(fetchNFTsAPI).toHaveBeenCalled());
+      endIntro();
+
+      fireEvent.click(screen.getByRole("button", { name: "Open control panel" }));
+      expect(header()).toHaveAttribute("data-autohide", "false");
+
+      fireEvent.click(screen.getByRole("button", { name: "Close control panel" }));
+      expect(header()).toHaveAttribute("data-autohide", "true");
+    });
   });
 });

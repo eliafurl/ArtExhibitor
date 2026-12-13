@@ -4,6 +4,9 @@ import ControlPanel from "./components/ControlPanel";
 import { GearIcon } from "./components/icons";
 import { fetchWalletsAPI, removeWalletAPI } from "./services/api";
 
+// How long the header stays visible after the page loads, before auto-hiding.
+export const HEADER_INTRO_MS = 3000;
+
 // Ethereum addresses are case-insensitive, so compare them lowercased.
 const sameWallet = (a, b) => a.toLowerCase() === b.toLowerCase();
 
@@ -11,7 +14,17 @@ function App() {
   const [wallets, setWallets] = useState([]);
   const [settings, setSettings] = useState({ interval: 3000, background: "#ffffff" });
   const [panelOpen, setPanelOpen] = useState(false);
+  const [intro, setIntro] = useState(true);
   const gearRef = useRef(null);
+
+  // Show the header briefly on load so it's clear where the settings are.
+  useEffect(() => {
+    const timer = setTimeout(() => setIntro(false), HEADER_INTRO_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Keep the header visible while it's needed; otherwise it shows only on hover.
+  const headerPinned = intro || panelOpen || wallets.length === 0;
 
   const closePanel = useCallback(() => {
     setPanelOpen(false);
@@ -73,7 +86,15 @@ function App() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <header className="flex h-16 shrink-0 items-center justify-between bg-chrome px-6 sm:px-16">
+      {/* The header overlays the slideshow and fades out when not needed. On devices
+          with a mouse it reappears while hovered (or focused from the keyboard);
+          touch devices can't hover, so there it always stays visible. */}
+      <header
+        data-autohide={!headerPinned}
+        className={`fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between bg-chrome px-6 transition-opacity duration-300 sm:px-16 ${
+          headerPinned ? "opacity-100" : "[@media(hover:hover)]:opacity-0 hover:opacity-100 focus-within:opacity-100"
+        }`}
+      >
         <h1 className="text-xl font-bold text-white">Art Exhibitor</h1>
         <button
           ref={gearRef}
