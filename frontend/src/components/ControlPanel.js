@@ -228,6 +228,10 @@ function WalletsTab({ wallets, onAddWallet, onRemoveWallet }) {
 function DisplayTab({ interval, background, onUpdateSettings }) {
   // Keep the raw text so the field can be cleared or edited freely.
   const [secondsInput, setSecondsInput] = useState(String(interval / 1000));
+  // Follow changes made elsewhere (e.g. on a phone), unless the field already shows that value.
+  useEffect(() => {
+    setSecondsInput((prev) => (Math.round(Number(prev) * 1000) === interval ? prev : String(interval / 1000)));
+  }, [interval]);
   const seconds = Number(secondsInput);
   const valid = secondsInput.trim() !== "" && Number.isFinite(seconds) && seconds >= MIN_INTERVAL_SECONDS;
 

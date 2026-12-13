@@ -20,11 +20,17 @@ import {
 export const DEFAULT_SETTINGS = { interval: 3000, background: "#ffffff" };
 // Typing an interval or dragging the color picker saves once the user pauses.
 export const SETTINGS_SAVE_DELAY_MS = 500;
+// How often to check for changes made on another device (e.g. a phone).
+export const SYNC_INTERVAL_MS = 15000;
 
 // Ethereum addresses are case-insensitive, so compare them lowercased.
 const sameWallet = (a, b) => a.toLowerCase() === b.toLowerCase();
 
 const replaceById = (list, item) => list.map((c) => (c.id === item.id ? item : c));
+
+// Server data is plain JSON, so comparing serializations is enough. Keeping the old
+// object when nothing changed avoids restarting the slideshow on every check.
+const keepIfSame = (next) => (prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next);
 
 /**
  * The user's setup (wallets, display settings, collections), saved on the backend.
@@ -43,7 +49,7 @@ export function useExhibitorState() {
   const pendingSettings = useRef({});
   const saveTimer = useRef(null);
 
-  // Saves to the same thing (one collection, or the settings) are sent one after
+  // Saves to the same thing (one collection, the settings, the wallets) are sent one after
   // another, so the server applies them in the order they were made.
   const queues = useRef(new Map());
   const enqueue = useCallback((key, send) => {
@@ -56,7 +62,18 @@ export function useExhibitorState() {
     return run;
   }, []);
 
-  const report = useCallback((what, error) => setNotice(`${what}: ${errorMessage(error)}`), []);
+  // Bumped on every local change, so a check that started before it is ignored.
+  const localVersion = useRef(0);
+  const touch = () => {
+    localVersion.current += 1;
+  };
+
+  // Every failed save is reported here, right after its change was undone locally;
+  // count the undo as a local change too.
+  const report = useCallback((what, error) => {
+    localVersion.current += 1;
+    setNotice(`${what}: ${errorMessage(error)}`);
+  }, []);
   const dismissNotice = useCallback(() => setNotice(null), []);
 
   // ---- load ----------------------------------------------------------------------
@@ -83,13 +100,51 @@ export function useExhibitorState() {
     };
   }, [report]);
 
+  // ---- sync with other devices -----------------------------------------------------
+
+  // The backend holds the truth; adopt it unless this device has unsaved changes.
+  const sync = useCallback(() => {
+    const startedAt = localVersion.current;
+    return fetchStateAPI()
+      .then((state) => {
+        const busy =
+          localVersion.current !== startedAt || queues.current.size > 0 || saveTimer.current !== null;
+        if (busy || !state) return; // the next check will catch up
+        if (Array.isArray(state.wallets)) setWallets(keepIfSame(state.wallets));
+        if (state.settings) {
+          savedSettings.current = { ...savedSettings.current, ...state.settings };
+          setSettings((prev) => keepIfSame({ ...prev, ...state.settings })(prev));
+        }
+        if (Array.isArray(state.collections)) setCollections(keepIfSame(state.collections));
+      })
+      .catch(() => {
+        // Offline for a moment: keep showing what we have. Already logged.
+      });
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (document.visibilityState !== "hidden") sync();
+    }, SYNC_INTERVAL_MS);
+    // Catch up straight away when the page becomes visible again.
+    const onVisible = () => {
+      if (document.visibilityState === "visible") sync();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [sync]);
+
   // ---- wallets -------------------------------------------------------------------
 
   /** Returns false (synchronously) if the wallet is already in the list. */
   const addWallet = (wallet) => {
     if (wallets.some((w) => sameWallet(w, wallet))) return false;
+    touch();
     setWallets((prev) => [...prev, wallet]);
-    addWalletAPI(wallet).catch((error) => {
+    enqueue("wallets", () => addWalletAPI(wallet)).catch((error) => {
       setWallets((prev) => prev.filter((w) => w !== wallet));
       report(`Couldn't add ${wallet}`, error);
     });
@@ -98,9 +153,10 @@ export function useExhibitorState() {
 
   const removeWallet = async (wallet) => {
     const index = wallets.indexOf(wallet);
+    touch();
     setWallets((prev) => prev.filter((w) => w !== wallet));
     try {
-      await removeWalletAPI(wallet);
+      await enqueue("wallets", () => removeWalletAPI(wallet));
     } catch (error) {
       // 404: the backend isn't tracking it (e.g. its NFT fetch failed), so it's already gone.
       if (error.response?.status === 404) return;
@@ -140,6 +196,7 @@ export function useExhibitorState() {
   }, [enqueue, report]);
 
   const updateSettings = (changes) => {
+    touch();
     setSettings((prev) => ({ ...prev, ...changes }));
     pendingSettings.current = { ...pendingSettings.current, ...changes };
     clearTimeout(saveTimer.current);
@@ -171,6 +228,7 @@ export function useExhibitorState() {
 
   const createCollection = (data) => {
     const [next, created] = createCollectionLocal(collections, data);
+    touch();
     setCollections(next);
     enqueue(created.id, () => createCollectionAPI(created)).catch((error) => {
       setCollections((prev) => prev.filter((c) => c.id !== created.id));
@@ -183,6 +241,7 @@ export function useExhibitorState() {
     const next = updateCollectionLocal(collections, id, data);
     const updated = next.find((c) => c.id === id);
     if (!previous || !updated) return;
+    touch();
     setCollections(next);
     saveCollection(
       enqueue(id, () => updateCollectionAPI(id, { name: updated.name, items: updated.items })),
@@ -196,6 +255,7 @@ export function useExhibitorState() {
     const next = renameCollectionLocal(collections, id, name);
     const updated = next.find((c) => c.id === id);
     if (!previous || !updated || updated.name === previous.name) return;
+    touch();
     setCollections(next);
     saveCollection(enqueue(id, () => updateCollectionAPI(id, { name: updated.name })), previous, `Couldn't rename “${previous.name}”`);
   };
@@ -205,6 +265,7 @@ export function useExhibitorState() {
     const next = setCollectionEnabled(collections, id, enabled);
     const updated = next.find((c) => c.id === id);
     if (!previous || !updated || updated.enabled === previous.enabled) return;
+    touch();
     setCollections(next);
     saveCollection(
       enqueue(id, () => updateCollectionAPI(id, { enabled: updated.enabled })),
@@ -217,6 +278,7 @@ export function useExhibitorState() {
     const index = collections.findIndex((c) => c.id === id);
     if (index < 0) return;
     const previous = collections[index];
+    touch();
     setCollections(deleteCollectionLocal(collections, id));
     enqueue(id, () => deleteCollectionAPI(id)).catch((error) => {
       // Already gone on the server: nothing to undo.
@@ -232,6 +294,7 @@ export function useExhibitorState() {
   };
 
   return {
+    sync,
     wallets,
     settings,
     collections,

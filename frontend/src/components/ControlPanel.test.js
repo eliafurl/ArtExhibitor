@@ -101,6 +101,20 @@ describe("ControlPanel Component", () => {
     expect(onUpdateSettings).toHaveBeenCalledWith({ interval: 5000 });
   });
 
+  test("follows an interval changed elsewhere, keeping what the user typed when it matches", () => {
+    const props = { wallets: [], background: "#ffffff", onUpdateSettings: jest.fn() };
+    const { rerender } = render(<ControlPanel {...props} interval={3000} />);
+    openDisplayTab();
+    const field = () => screen.getByLabelText("Interval:");
+
+    rerender(<ControlPanel {...props} interval={8000} />);
+    expect(field()).toHaveValue(8);
+
+    fireEvent.change(field(), { target: { value: "2.50" } });
+    rerender(<ControlPanel {...props} interval={2500} />);
+    expect(field()).toHaveDisplayValue("2.50");
+  });
+
   test("rejects intervals below 1 second", () => {
     const { onUpdateSettings } = renderPanel();
     openDisplayTab();

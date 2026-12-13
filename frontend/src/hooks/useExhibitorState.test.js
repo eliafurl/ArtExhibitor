@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { SETTINGS_SAVE_DELAY_MS, useExhibitorState } from "./useExhibitorState";
+import { SETTINGS_SAVE_DELAY_MS, SYNC_INTERVAL_MS, useExhibitorState } from "./useExhibitorState";
 import {
   addWalletAPI,
   createCollectionAPI,
@@ -87,7 +87,7 @@ describe("wallets", () => {
     });
     expect(added).toBe(true);
     expect(result.current.wallets).toEqual(["0xW1", "0xW2"]);
-    expect(addWalletAPI).toHaveBeenCalledWith("0xW2");
+    await waitFor(() => expect(addWalletAPI).toHaveBeenCalledWith("0xW2"));
   });
 
   test("refuses duplicates in any capitalization", async () => {
@@ -262,5 +262,98 @@ describe("collections", () => {
 
     act(() => result.current.dismissNotice());
     expect(result.current.notice).toBeNull();
+  });
+});
+
+describe("syncing with other devices", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  const nextCheck = () => act(async () => jest.advanceTimersByTime(SYNC_INTERVAL_MS));
+  const remote = (changes) =>
+    fetchStateAPI.mockResolvedValue({
+      wallets: ["0xW1"],
+      settings: { interval: 5000, background: "#000000" },
+      collections: [night, day],
+      ...changes,
+    });
+
+  test("picks up changes made elsewhere", async () => {
+    const { result } = await setup();
+    remote({
+      wallets: ["0xW1", "0xW2"],
+      settings: { interval: 9000, background: "#ffffff" },
+      collections: [{ ...day, enabled: true }],
+    });
+
+    await nextCheck();
+    expect(result.current.wallets).toEqual(["0xW1", "0xW2"]);
+    expect(result.current.settings).toEqual({ interval: 9000, background: "#ffffff" });
+    expect(result.current.collections).toEqual([{ ...day, enabled: true }]);
+  });
+
+  test("keeps the same objects when nothing changed, so the slideshow isn't restarted", async () => {
+    const { result } = await setup();
+    const before = { ...result.current };
+
+    await nextCheck();
+    expect(fetchStateAPI).toHaveBeenCalledTimes(2);
+    expect(result.current.wallets).toBe(before.wallets);
+    expect(result.current.settings).toBe(before.settings);
+    expect(result.current.collections).toBe(before.collections);
+  });
+
+  test("doesn't overwrite a change that is still being saved", async () => {
+    const save = deferred();
+    updateCollectionAPI.mockReturnValue(save.promise);
+    const { result } = await setup();
+    act(() => result.current.toggleCollection("col-day", true));
+
+    await nextCheck(); // the backend still says "disabled"
+    expect(result.current.collections[1].enabled).toBe(true);
+
+    await act(async () => save.resolve({}));
+    remote({ collections: [night, { ...day, enabled: true }] });
+    await nextCheck();
+    expect(result.current.collections[1].enabled).toBe(true);
+  });
+
+  test("ignores a check that started before a local change", async () => {
+    const check = deferred();
+    const { result } = await setup();
+    fetchStateAPI.mockReturnValueOnce(check.promise);
+    await nextCheck();
+
+    act(() => result.current.renameCollection("col-day", "Daylight"));
+    await act(async () => check.resolve({ wallets: ["0xW1"], settings: {}, collections: [night, day] }));
+    expect(result.current.collections[1].name).toBe("Daylight");
+  });
+
+  test("waits for a pending settings save", async () => {
+    const { result } = await setup();
+    await act(async () => jest.advanceTimersByTime(SYNC_INTERVAL_MS - 100));
+    fetchStateAPI.mockClear();
+
+    // A change made just before the check, whose save hasn't been sent yet.
+    act(() => result.current.updateSettings({ interval: 4000 }));
+    await act(async () => jest.advanceTimersByTime(100));
+    expect(fetchStateAPI).toHaveBeenCalledTimes(1); // the backend still says 5000
+    expect(result.current.settings.interval).toBe(4000);
+  });
+
+  test("keeps the current setup when the backend can't be reached", async () => {
+    const { result } = await setup();
+    fetchStateAPI.mockRejectedValue({ request: {} });
+
+    await nextCheck();
+    expect(result.current.collections).toEqual([night, day]);
+    expect(result.current.notice).toBeNull();
+  });
+
+  test("checks straight away when the page becomes visible again", async () => {
+    await setup();
+    fetchStateAPI.mockClear();
+    await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+    expect(fetchStateAPI).toHaveBeenCalledTimes(1);
   });
 });
