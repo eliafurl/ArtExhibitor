@@ -89,7 +89,7 @@ Welcome to the Art Exhibitor project! This application retrieves and displays NF
    - Ensure your virtual environment is activated, Navigate to the `backend` directory, and start the backend server:
      ```bash
      cd backend
-     python src/app.py
+     python -m src.application.app
      ```
 
 2. **Frontend**:
