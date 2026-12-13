@@ -5,6 +5,12 @@ import { GearIcon } from "./components/icons";
 import { fetchWalletsAPI, removeWalletAPI } from "./services/api";
 import { useWalletNFTs } from "./hooks/useWalletNFTs";
 import { buildPlaylist } from "./utils/playlist";
+import {
+  createCollection,
+  deleteCollection,
+  renameCollection,
+  setCollectionEnabled,
+} from "./utils/collections";
 
 // How long the header stays visible after the page loads, before auto-hiding.
 export const HEADER_INTRO_MS = 3000;
@@ -21,8 +27,17 @@ function App() {
 
   // NFT data is loaded once here and shared by the slideshow and the Control Panel.
   const { walletNFTs, loading: nftsLoading, error: nftsError } = useWalletNFTs(wallets);
-  // Collections come in the next step; with none enabled, every NFT is shown.
-  const playlist = useMemo(() => buildPlaylist(walletNFTs, []), [walletNFTs]);
+  // Collections live in memory for now; they'll be stored by the backend later.
+  const [collections, setCollections] = useState([]);
+  // With no collection enabled, every NFT is shown.
+  const playlist = useMemo(() => buildPlaylist(walletNFTs, collections), [walletNFTs, collections]);
+
+  // Returns the new collection's id so the panel can start renaming it.
+  const addCollection = () => {
+    const [next, created] = createCollection(collections);
+    setCollections(next);
+    return created.id;
+  };
 
   // Show the header briefly on load so it's clear where the settings are.
   useEffect(() => {
@@ -135,6 +150,11 @@ function App() {
           wallets={wallets}
           interval={settings.interval}
           background={settings.background}
+          collections={collections}
+          onCreateCollection={addCollection}
+          onRenameCollection={(id, name) => setCollections((prev) => renameCollection(prev, id, name))}
+          onToggleCollection={(id, enabled) => setCollections((prev) => setCollectionEnabled(prev, id, enabled))}
+          onDeleteCollection={(id) => setCollections((prev) => deleteCollection(prev, id))}
         />
       )}
     </div>

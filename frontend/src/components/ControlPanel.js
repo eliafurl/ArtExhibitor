@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { CloseIcon } from "./icons";
+import CollectionsTab from "./CollectionsTab";
 
 export const MIN_INTERVAL_SECONDS = 1;
 
@@ -13,6 +14,7 @@ export const BACKGROUND_PRESETS = [
 const TABS = [
   { id: "wallets", label: "Wallets" },
   { id: "display", label: "Display" },
+  { id: "collections", label: "Collections" },
 ];
 
 function ControlPanel({
@@ -23,6 +25,11 @@ function ControlPanel({
   wallets,
   interval,
   background,
+  collections = [],
+  onCreateCollection,
+  onRenameCollection,
+  onToggleCollection,
+  onDeleteCollection,
 }) {
   const [tab, setTab] = useState("wallets");
   const dialogRef = useRef(null);
@@ -86,10 +93,20 @@ function ControlPanel({
         </div>
 
         <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="mt-8">
-          {tab === "wallets" ? (
+          {tab === "wallets" && (
             <WalletsTab wallets={wallets} onAddWallet={onAddWallet} onRemoveWallet={onRemoveWallet} />
-          ) : (
+          )}
+          {tab === "display" && (
             <DisplayTab interval={interval} background={background} onUpdateSettings={onUpdateSettings} />
+          )}
+          {tab === "collections" && (
+            <CollectionsTab
+              collections={collections}
+              onCreate={onCreateCollection}
+              onRename={onRenameCollection}
+              onToggle={onToggleCollection}
+              onDelete={onDeleteCollection}
+            />
           )}
         </div>
       </div>

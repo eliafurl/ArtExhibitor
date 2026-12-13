@@ -145,4 +145,23 @@ describe("ControlPanel Component", () => {
     screen.getAllByRole("radio").forEach((radio) => expect(radio).toHaveAttribute("aria-checked", "false"));
     expect(screen.getByLabelText("Custom background color")).toHaveValue("#1e3a8a");
   });
+
+  test("has a Collections tab", () => {
+    renderPanel({ collections: [{ id: "a", name: "Night", enabled: false, items: [] }] });
+
+    fireEvent.click(screen.getByRole("tab", { name: "Collections" }));
+    expect(screen.getByRole("tab", { name: "Collections" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("Night")).toBeInTheDocument();
+  });
+
+  test("Escape while renaming a collection doesn't close the panel", () => {
+    const { onClose } = renderPanel({ collections: [{ id: "a", name: "Night", enabled: false, items: [] }] });
+
+    fireEvent.click(screen.getByRole("tab", { name: "Collections" }));
+    fireEvent.click(screen.getByRole("button", { name: "Rename Night" }));
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Collection name" }), { key: "Escape" });
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
 });

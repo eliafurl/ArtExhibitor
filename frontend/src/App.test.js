@@ -154,6 +154,33 @@ describe("App Component", () => {
     expect(screen.getByRole("radio", { name: "Black" })).toHaveAttribute("aria-checked", "true");
   });
 
+  test("creates, renames and deletes a collection from the Control Panel", async () => {
+    render(<App />);
+    openPanel();
+    await waitFor(() => expect(fetchWalletsAPI).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("tab", { name: "Collections" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "New collection" }));
+    const input = screen.getByRole("textbox", { name: "Collection name" });
+    expect(input).toHaveValue("Collection 1");
+    fireEvent.change(input, { target: { value: "Night Series" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(screen.getByText("Night Series")).toBeInTheDocument();
+    expect(screen.getByText("0 NFTs")).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Show Night Series" })).toBeDisabled();
+
+    // The second one gets the next free default name.
+    fireEvent.click(screen.getByRole("button", { name: "New collection" }));
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Collection name" }), { key: "Enter" });
+    expect(screen.getByText("Collection 1")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete Night Series" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.queryByText("Night Series")).not.toBeInTheDocument();
+    expect(screen.getByText("Collection 1")).toBeInTheDocument();
+  });
+
   describe("header auto-hide", () => {
     const header = () => screen.getByRole("banner");
     const endIntro = () => act(() => jest.advanceTimersByTime(HEADER_INTRO_MS));
