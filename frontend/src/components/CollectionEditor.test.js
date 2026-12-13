@@ -79,7 +79,7 @@ describe("CollectionEditor", () => {
 
     fireEvent.click(tile("0xW2", "Dusk"));
     fireEvent.click(tile("0xW1", "Noon"));
-    fireEvent.change(screen.getByLabelText("Name:"), { target: { value: "Mix" } });
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Mix" } });
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
 
     expect(onSave).toHaveBeenCalledWith({ name: "Mix", items: ["0xa:2", "0xb:1"] });

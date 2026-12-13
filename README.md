@@ -99,7 +99,7 @@ Welcome to the Art Exhibitor project! This application retrieves and displays NF
      npm start
      ```
 
-3. Interact with the application via the browser. Wallets, display settings and collections are saved by the backend, so they're still there after a reload or restart.
+3. Interact with the application via the browser. To open the Control Panel, move the mouse (or tap the screen) and click the gear button in the top-right corner, or press `S`. The button and the cursor fade out after 3 seconds without activity, leaving only the artwork. Wallets, display settings and collections are saved by the backend, so they're still there after a reload or restart.
 
    The frontend calls the backend on port `5001` of the same host it was opened from. To use another address, start it with `REACT_APP_API_URL=http://<host>:<port> npm start`.
 

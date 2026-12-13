@@ -1,9 +1,7 @@
 import React, { useRef, useState } from "react";
 import { GridIcon, PencilIcon, PlusIcon, TrashIcon } from "./icons";
+import { Button, ConfirmRow, focusRing, IconButton, Row, RowList, StatusLine, Switch, textField } from "./ui";
 import { MAX_NAME_LENGTH } from "../utils/collections";
-
-const focusRing =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
 /**
  * Lists collections: enable/disable, rename inline, delete (with confirmation).
@@ -16,19 +14,20 @@ function CollectionsTab({ collections, onNew, onEdit, onRename, onToggle, onDele
 
   return (
     <div className="flex flex-col items-center">
-      <p className="text-center text-sm text-white/70">
+      <StatusLine>
         {enabledCount === 0
           ? "No collection is enabled, so all NFTs are shown."
           : `Showing ${enabledCount} enabled collection${enabledCount === 1 ? "" : "s"}, in this order.`}
-      </p>
+      </StatusLine>
 
       {collections.length > 0 ? (
-        <ul className="mt-5 max-h-[40vh] w-full space-y-2 overflow-y-auto px-1 py-1">
+        <RowList>
           {collections.map((collection) =>
             confirmingId === collection.id ? (
-              <ConfirmDeleteRow
+              <ConfirmRow
                 key={collection.id}
-                collection={collection}
+                question={`Delete “${collection.name}”?`}
+                confirmLabel="Delete"
                 onConfirm={() => {
                   onDelete(collection.id);
                   setConfirmingId(null);
@@ -51,19 +50,14 @@ function CollectionsTab({ collections, onNew, onEdit, onRename, onToggle, onDele
               />
             )
           )}
-        </ul>
+        </RowList>
       ) : (
         <p className="mt-5 text-white/70">No collections yet.</p>
       )}
 
-      <button
-        type="button"
-        onClick={onNew}
-        className={`mt-6 flex items-center gap-2 rounded-full border-2 border-chrome px-5 py-1 text-lg text-chrome transition hover:bg-chrome hover:text-panel ${focusRing}`}
-      >
-        <PlusIcon className="h-5 w-5" />
+      <Button icon={PlusIcon} onClick={onNew} className="mt-6">
         New collection
-      </button>
+      </Button>
     </div>
   );
 }
@@ -73,7 +67,7 @@ function CollectionRow({ collection, editing, onStartEditing, onFinishEditing, o
   const empty = items.length === 0;
 
   return (
-    <li className="flex items-center gap-3 rounded-2xl bg-white/5 px-4 py-2.5">
+    <Row>
       <Switch
         checked={enabled}
         disabled={empty}
@@ -102,25 +96,9 @@ function CollectionRow({ collection, editing, onStartEditing, onFinishEditing, o
         {items.length} NFT{items.length === 1 ? "" : "s"}
       </span>
 
-      <button
-        type="button"
-        onClick={onEdit}
-        aria-label={`Choose NFTs for ${name}`}
-        title="Choose NFTs"
-        className={`shrink-0 rounded p-1 text-white/60 transition hover:text-white ${focusRing}`}
-      >
-        <GridIcon className="h-5 w-5" />
-      </button>
-
-      <button
-        type="button"
-        onClick={onDelete}
-        aria-label={`Delete ${name}`}
-        className={`shrink-0 rounded p-1 text-white/60 transition hover:text-red-300 ${focusRing}`}
-      >
-        <TrashIcon className="h-5 w-5" />
-      </button>
-    </li>
+      <IconButton icon={GridIcon} label={`Choose NFTs for ${name}`} title="Choose NFTs" onClick={onEdit} />
+      <IconButton icon={TrashIcon} label={`Delete ${name}`} title="Delete" danger onClick={onDelete} />
+    </Row>
   );
 }
 
@@ -155,56 +133,8 @@ function NameInput({ name, onDone }) {
           finish(undefined);
         }
       }}
-      className="w-full rounded-full bg-chrome px-3 py-0.5 text-lg text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+      className={`w-full !px-3 !py-0.5 ${textField}`}
     />
-  );
-}
-
-function ConfirmDeleteRow({ collection, onConfirm, onCancel }) {
-  return (
-    <li className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-red-500/15 px-4 py-2.5">
-      <span className="min-w-0 truncate">Delete “{collection.name}”?</span>
-      <span className="flex shrink-0 gap-2">
-        <button
-          type="button"
-          onClick={onConfirm}
-          autoFocus
-          className={`rounded-full bg-red-400 px-4 py-0.5 font-medium text-panel transition hover:bg-red-300 ${focusRing}`}
-        >
-          Delete
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className={`rounded-full border-2 border-chrome px-4 text-chrome transition hover:bg-chrome hover:text-panel ${focusRing}`}
-        >
-          Cancel
-        </button>
-      </span>
-    </li>
-  );
-}
-
-function Switch({ checked, disabled, label, title, onChange }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      title={title}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={`relative h-6 w-11 shrink-0 rounded-full transition ${
-        checked ? "bg-emerald-400" : "bg-white/25"
-      } disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
-    >
-      <span
-        className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
-          checked ? "translate-x-5" : ""
-        }`}
-      />
-    </button>
   );
 }
 

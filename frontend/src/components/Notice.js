@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
 import { CloseIcon } from "./icons";
+import { IconButton } from "./ui";
 
 export const NOTICE_TIMEOUT_MS = 8000;
 
@@ -17,17 +18,10 @@ function Notice({ message, onDismiss }) {
     <div className="pointer-events-none fixed inset-x-0 bottom-6 z-[60] flex justify-center px-4">
       <div
         role="alert"
-        className="pointer-events-auto flex max-w-xl items-start gap-3 rounded-2xl bg-neutral-900/95 px-5 py-3 text-sm text-white shadow-2xl"
+        className="pointer-events-auto flex max-w-xl items-center gap-3 rounded-2xl bg-panel px-5 py-3 text-sm text-white shadow-2xl ring-1 ring-white/10"
       >
         <span className="min-w-0 break-words">{message}</span>
-        <button
-          type="button"
-          onClick={onDismiss}
-          aria-label="Dismiss"
-          className="-mr-1 shrink-0 rounded text-white/70 transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-        >
-          <CloseIcon className="h-5 w-5" />
-        </button>
+        <IconButton icon={CloseIcon} label="Dismiss" onClick={onDismiss} className="-mr-2" />
       </div>
     </div>
   );
