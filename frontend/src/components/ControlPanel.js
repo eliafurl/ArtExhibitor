@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import { CloseIcon } from "./icons";
+import { CloseIcon, PlusIcon, TrashIcon } from "./icons";
 import CollectionsTab from "./CollectionsTab";
+import { Button, ConfirmRow, focusRing, IconButton, Row, RowList, StatusLine, textField } from "./ui";
 import CollectionEditor from "./CollectionEditor";
 import { nextCollectionName } from "../utils/collections";
 
@@ -60,7 +61,7 @@ function ControlPanel({
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-start justify-center px-6 ${editing ? "pt-[5vh]" : "pt-[22vh]"}`}
+      className={`fixed inset-0 z-50 flex items-start justify-center px-6 ${editing ? "pt-20" : "pt-[15vh]"}`}
       // Clicking the empty area around the panel closes it, except while editing a
       // collection, where a stray click would throw away the selection.
       onMouseDown={(e) => {
@@ -74,17 +75,10 @@ function ControlPanel({
         aria-labelledby="control-panel-title"
         tabIndex={-1}
         className={`relative flex w-full flex-col rounded-[2rem] bg-panel px-6 pt-7 text-white shadow-2xl outline-none ${
-          editing ? "max-h-[90vh] max-w-6xl pb-7 sm:px-10" : "max-w-2xl pb-9 sm:px-14"
+          editing ? "max-h-[calc(100vh-6rem)] max-w-6xl pb-7 sm:px-10" : "max-w-2xl pb-9 sm:px-12"
         }`}
       >
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close control panel"
-          className="absolute -right-5 top-0 flex h-10 w-10 items-center justify-center rounded-full bg-chrome text-white transition hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-        >
-          <CloseIcon className="h-6 w-6" />
-        </button>
+        <IconButton icon={CloseIcon} label="Close control panel" onClick={onClose} className="absolute right-5 top-5" />
 
         <h2 id="control-panel-title" className="text-center text-2xl font-medium">
           Control Panel
@@ -122,8 +116,10 @@ function ControlPanel({
                   aria-selected={tab === id}
                   aria-controls={`panel-${id}`}
                   onClick={() => setTab(id)}
-                  className={`text-lg font-medium underline-offset-4 transition hover:text-white ${
-                    tab === id ? "text-white underline decoration-2" : "text-white/90"
+                  className={`rounded text-lg font-medium underline-offset-8 transition ${focusRing} ${
+                    tab === id
+                      ? "text-white underline decoration-emerald-400 decoration-2"
+                      : "text-white/60 hover:text-white"
                   }`}
                 >
                   {label}
@@ -133,7 +129,13 @@ function ControlPanel({
 
             <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="mt-8">
               {tab === "wallets" && (
-                <WalletsTab wallets={wallets} onAddWallet={onAddWallet} onRemoveWallet={onRemoveWallet} />
+                <WalletsTab
+                  wallets={wallets}
+                  walletNFTs={walletNFTs}
+                  loading={nftsLoading}
+                  onAddWallet={onAddWallet}
+                  onRemoveWallet={onRemoveWallet}
+                />
               )}
               {tab === "display" && (
                 <DisplayTab interval={interval} background={background} onUpdateSettings={onUpdateSettings} />
@@ -156,9 +158,13 @@ function ControlPanel({
   );
 }
 
-function WalletsTab({ wallets, onAddWallet, onRemoveWallet }) {
+// "0x23C3…857DE": enough to tell wallets apart; the full address is in the tooltip.
+const shortAddress = (wallet) => (wallet.length > 14 ? `${wallet.slice(0, 6)}…${wallet.slice(-5)}` : wallet);
+
+function WalletsTab({ wallets, walletNFTs = [], loading = false, onAddWallet, onRemoveWallet }) {
   const [walletInput, setWalletInput] = useState("");
   const [walletError, setWalletError] = useState("");
+  const [confirming, setConfirming] = useState(null);
 
   const handleAddWallet = (e) => {
     e.preventDefault();
@@ -174,29 +180,48 @@ function WalletsTab({ wallets, onAddWallet, onRemoveWallet }) {
 
   return (
     <div className="flex flex-col items-center">
+      <StatusLine>
+        {wallets.length === 0
+          ? "Add a wallet to show the NFTs it holds."
+          : `Showing NFTs from ${wallets.length} wallet${wallets.length === 1 ? "" : "s"}.`}
+      </StatusLine>
+
       {wallets.length > 0 ? (
-        <ul className="w-full space-y-3">
-          {wallets.map((wallet) => (
-            <li key={wallet} className="flex items-center justify-center gap-4 text-lg">
-              <span className="min-w-0 truncate" title={wallet}>
-                {wallet}
-              </span>
-              <button
-                type="button"
-                onClick={() => onRemoveWallet(wallet)}
-                aria-label={`Remove ${wallet}`}
-                className="shrink-0 rounded text-white/90 transition hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-              >
-                <CloseIcon className="h-6 w-6" />
-              </button>
-            </li>
-          ))}
-        </ul>
+        <RowList>
+          {wallets.map((wallet) =>
+            confirming === wallet ? (
+              <ConfirmRow
+                key={wallet}
+                question={`Remove ${shortAddress(wallet)}?`}
+                confirmLabel="Remove"
+                onConfirm={() => {
+                  onRemoveWallet(wallet);
+                  setConfirming(null);
+                }}
+                onCancel={() => setConfirming(null)}
+              />
+            ) : (
+              <Row key={wallet}>
+                <span className="min-w-0 flex-1 truncate font-mono text-base" title={wallet}>
+                  {wallet}
+                </span>
+                <WalletStatus group={walletNFTs.find((g) => g.wallet === wallet)} loading={loading} />
+                <IconButton
+                  icon={TrashIcon}
+                  label={`Remove ${wallet}`}
+                  title="Remove"
+                  danger
+                  onClick={() => setConfirming(wallet)}
+                />
+              </Row>
+            )
+          )}
+        </RowList>
       ) : (
-        <p className="text-white/70">No wallets yet. Add one below.</p>
+        <p className="mt-5 text-white/70">No wallets yet.</p>
       )}
 
-      <form onSubmit={handleAddWallet} className="mt-9 flex w-full max-w-md">
+      <form onSubmit={handleAddWallet} className="mt-6 flex w-full max-w-lg gap-3">
         <input
           type="text"
           value={walletInput}
@@ -206,15 +231,13 @@ function WalletsTab({ wallets, onAddWallet, onRemoveWallet }) {
           }}
           placeholder="Enter wallet address"
           aria-label="Wallet address"
+          aria-invalid={Boolean(walletError)}
           spellCheck={false}
-          className="min-w-0 flex-1 rounded-l-full bg-chrome px-5 py-1.5 text-xl text-ink placeholder:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          className={`min-w-0 flex-1 ${textField}`}
         />
-        <button
-          type="submit"
-          className="rounded-r-full border-2 border-chrome px-5 py-1 text-xl text-chrome transition hover:bg-chrome hover:text-panel focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-        >
+        <Button type="submit" icon={PlusIcon}>
           Add
-        </button>
+        </Button>
       </form>
       {walletError && (
         <p role="alert" className="mt-3 text-sm text-red-300">
@@ -222,6 +245,19 @@ function WalletsTab({ wallets, onAddWallet, onRemoveWallet }) {
         </p>
       )}
     </div>
+  );
+}
+
+/** How many NFTs a wallet holds, or why that isn't known. */
+function WalletStatus({ group, loading }) {
+  const base = "shrink-0 text-sm tabular-nums";
+  if (group?.failed) return <span className={`${base} text-red-300`}>Couldn't load</span>;
+  if (!group) return <span className={`${base} text-white/60`}>{loading ? "Loading…" : ""}</span>;
+  const count = group.nfts.length;
+  return (
+    <span className={`${base} text-white/60`}>
+      {count} NFT{count === 1 ? "" : "s"}
+    </span>
   );
 }
 
@@ -246,11 +282,13 @@ function DisplayTab({ interval, background, onUpdateSettings }) {
 
   return (
     <div className="flex flex-col items-center">
-      <div className="flex items-center gap-4">
-        <label htmlFor="interval-input" className="text-xl font-medium">
-          Interval:
-        </label>
-        <div className="flex">
+      <StatusLine>Changes are saved and shown on every screen.</StatusLine>
+
+      <ul className="mt-5 w-full space-y-2 px-1">
+        <Row className="flex-wrap">
+          <label htmlFor="interval-input" className="min-w-0 flex-1 text-lg">
+            Interval
+          </label>
           <input
             id="interval-input"
             type="number"
@@ -260,24 +298,25 @@ function DisplayTab({ interval, background, onUpdateSettings }) {
             onChange={handleChange}
             aria-invalid={!valid}
             aria-describedby="interval-unit interval-help"
-            className="w-28 rounded-l-full bg-chrome py-1 text-center text-2xl text-ink [appearance:textfield] focus:outline-none focus-visible:ring-2 focus-visible:ring-white [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            className={`w-20 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${textField} ${
+              valid ? "" : "ring-2 ring-red-300"
+            }`}
           />
-          <span
-            id="interval-unit"
-            className="flex items-center rounded-r-full border-2 border-chrome px-2 text-xl text-chrome"
-          >
-            s
+          <span id="interval-unit" className="w-16 text-sm text-white/60">
+            seconds
           </span>
-        </div>
-      </div>
-      <p id="interval-help" className={`mt-3 text-sm ${valid ? "invisible" : "text-red-300"}`}>
+        </Row>
+        <Row className="flex-wrap">
+          <span id="background-label" className="min-w-0 flex-1 text-lg">
+            Background
+          </span>
+          <BackgroundPicker value={background} onChange={(color) => onUpdateSettings({ background: color })} />
+        </Row>
+      </ul>
+      {/* Kept in the DOM (it describes the field) but only shown when needed. */}
+      <p id="interval-help" role={valid ? undefined : "alert"} className={valid ? "sr-only" : "mt-3 text-sm text-red-300"}>
         Enter at least {MIN_INTERVAL_SECONDS} second.
       </p>
-
-      <BackgroundPicker
-        value={background}
-        onChange={(color) => onUpdateSettings({ background: color })}
-      />
     </div>
   );
 }
@@ -285,48 +324,42 @@ function DisplayTab({ interval, background, onUpdateSettings }) {
 function BackgroundPicker({ value, onChange }) {
   const current = (value || "").toLowerCase();
   const isPreset = BACKGROUND_PRESETS.some((p) => p.value === current);
-  const swatch =
-    "h-9 w-9 shrink-0 rounded-full border-2 border-chrome transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
-  const selected = "ring-2 ring-white ring-offset-2 ring-offset-panel";
+  const swatch = `h-7 w-7 shrink-0 rounded-full border border-white/30 transition ${focusRing}`;
+  const selected = "ring-2 ring-emerald-400 ring-offset-2 ring-offset-panel";
 
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-center gap-4">
-      <span id="background-label" className="text-xl font-medium">
-        Background:
-      </span>
-      <div role="radiogroup" aria-labelledby="background-label" className="flex items-center gap-3">
-        {BACKGROUND_PRESETS.map(({ name, value: color }) => (
-          <button
-            key={color}
-            type="button"
-            role="radio"
-            aria-checked={current === color}
-            aria-label={name}
-            title={name}
-            onClick={() => onChange(color)}
-            className={`${swatch} ${current === color ? selected : ""}`}
-            style={{ backgroundColor: color }}
-          />
-        ))}
-        {/* Native color picker, styled as a swatch. Selected when the color isn't a preset. */}
-        <label
-          title="Custom color"
-          className={`relative cursor-pointer ${swatch} ${!isPreset ? selected : ""} focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-white`}
-          style={{
-            background: isPreset
-              ? "conic-gradient(#f87171, #facc15, #4ade80, #38bdf8, #a78bfa, #f472b6, #f87171)"
-              : current,
-          }}
-        >
-          <input
-            type="color"
-            aria-label="Custom background color"
-            value={/^#[0-9a-f]{6}$/.test(current) ? current : "#ffffff"}
-            onChange={(e) => onChange(e.target.value.toLowerCase())}
-            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-          />
-        </label>
-      </div>
+    <div role="radiogroup" aria-labelledby="background-label" className="flex items-center gap-3">
+      {BACKGROUND_PRESETS.map(({ name, value: color }) => (
+        <button
+          key={color}
+          type="button"
+          role="radio"
+          aria-checked={current === color}
+          aria-label={name}
+          title={name}
+          onClick={() => onChange(color)}
+          className={`${swatch} ${current === color ? selected : ""}`}
+          style={{ backgroundColor: color }}
+        />
+      ))}
+      {/* Native color picker, styled as a swatch. Selected when the color isn't a preset. */}
+      <label
+        title="Custom color"
+        className={`relative cursor-pointer ${swatch} ${!isPreset ? selected : ""} focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-white`}
+        style={{
+          background: isPreset
+            ? "conic-gradient(#f87171, #facc15, #4ade80, #38bdf8, #a78bfa, #f472b6, #f87171)"
+            : current,
+        }}
+      >
+        <input
+          type="color"
+          aria-label="Custom background color"
+          value={/^#[0-9a-f]{6}$/.test(current) ? current : "#ffffff"}
+          onChange={(e) => onChange(e.target.value.toLowerCase())}
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+        />
+      </label>
     </div>
   );
 }

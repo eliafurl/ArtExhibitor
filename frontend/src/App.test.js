@@ -41,6 +41,12 @@ const addWallet = (address) => {
   fireEvent.click(screen.getByRole("button", { name: "Add" }));
 };
 
+// Removing a wallet asks for confirmation first.
+const removeWallet = (address) => {
+  fireEvent.click(screen.getByRole("button", { name: `Remove ${address}` }));
+  fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+};
+
 const removeButtons = () => screen.queryAllByRole("button", { name: /^Remove / });
 
 describe("App Component", () => {
@@ -82,7 +88,7 @@ describe("App Component", () => {
     addWallet("0x123");
     expect(screen.getByText("0x123")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Remove 0x123" }));
+    removeWallet("0x123");
     expect(screen.queryByText("0x123")).not.toBeInTheDocument();
     await waitFor(() => expect(removeWalletAPI).toHaveBeenCalledWith("0x123"));
     expect(screen.queryByText(/Couldn't remove/)).not.toBeInTheDocument();
@@ -109,7 +115,7 @@ describe("App Component", () => {
     await waitFor(() => expect(fetchStateAPI).toHaveBeenCalled());
 
     addWallet("0x123");
-    fireEvent.click(screen.getByRole("button", { name: "Remove 0x123" }));
+    removeWallet("0x123");
 
     await waitFor(() => expect(removeWalletAPI).toHaveBeenCalled());
     expect(screen.queryByText("0x123")).not.toBeInTheDocument();
@@ -123,10 +129,10 @@ describe("App Component", () => {
     openPanel();
     await screen.findByText("0xB");
 
-    fireEvent.click(screen.getByRole("button", { name: "Remove 0xB" }));
+    removeWallet("0xB");
 
     expect(await screen.findByText(/Couldn't remove 0xB/)).toBeInTheDocument();
-    const items = screen.getAllByRole("listitem").map((li) => li.textContent);
+    const items = screen.getAllByRole("listitem").map((li) => li.querySelector(".font-mono").textContent);
     expect(items).toEqual(["0xA", "0xB", "0xC"]);
   });
 
@@ -136,7 +142,7 @@ describe("App Component", () => {
     await waitFor(() => expect(fetchStateAPI).toHaveBeenCalled());
 
     fireEvent.click(screen.getByRole("tab", { name: "Display" }));
-    const intervalInput = screen.getByLabelText("Interval:");
+    const intervalInput = screen.getByLabelText("Interval");
     expect(intervalInput).toHaveValue(3);
     fireEvent.change(intervalInput, { target: { value: "5" } });
 
@@ -144,7 +150,7 @@ describe("App Component", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close control panel" }));
     openPanel();
     fireEvent.click(screen.getByRole("tab", { name: "Display" }));
-    expect(screen.getByLabelText("Interval:")).toHaveValue(5);
+    expect(screen.getByLabelText("Interval")).toHaveValue(5);
   });
 
   test("opens and closes the control panel from the header", async () => {
@@ -202,7 +208,7 @@ describe("App Component", () => {
     const editor = screen.getByRole("form", { name: "New collection" });
     fireEvent.click(within(editor).getByRole("button", { name: "Dusk" }));
     fireEvent.click(within(editor).getByRole("button", { name: "Dawn" }));
-    fireEvent.change(within(editor).getByLabelText("Name:"), { target: { value: "Twilight" } });
+    fireEvent.change(within(editor).getByLabelText("Name"), { target: { value: "Twilight" } });
     fireEvent.click(within(editor).getByRole("button", { name: "Create" }));
 
     // Back on the list: the new collection is there, disabled, so everything still plays.
@@ -255,7 +261,7 @@ describe("App Component", () => {
 
     // Removing that wallet leaves the collection with nothing available.
     fireEvent.click(screen.getByRole("tab", { name: "Wallets" }));
-    fireEvent.click(screen.getByRole("button", { name: "Remove 0xW2" }));
+    removeWallet("0xW2");
 
     expect(
       await within(slideshow).findByText("The enabled collections have no NFTs available right now.")

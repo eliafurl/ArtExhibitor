@@ -63,7 +63,36 @@ describe("ControlPanel Component", () => {
 
     expect(screen.getByText("0x123")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Remove 0x456" }));
+    expect(onRemoveWallet).not.toHaveBeenCalled();
+    expect(screen.getByText("Remove 0x456?")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     expect(onRemoveWallet).toHaveBeenCalledWith("0x456");
+  });
+
+  test("shows how many NFTs each wallet holds, or that it couldn't be loaded", () => {
+    renderPanel({
+      wallets: ["0x123", "0x456", "0x789"],
+      walletNFTs: [
+        { wallet: "0x123", nfts: [{}, {}], failed: false },
+        { wallet: "0x456", nfts: [], failed: true },
+      ],
+      nftsLoading: true,
+    });
+    const rows = screen.getAllByRole("listitem");
+
+    expect(rows[0]).toHaveTextContent("2 NFTs");
+    expect(rows[1]).toHaveTextContent("Couldn't load");
+    expect(rows[2]).toHaveTextContent("Loading…");
+  });
+
+  test("keeps a wallet when removing it is cancelled", () => {
+    const { onRemoveWallet } = renderPanel({ wallets: ["0x123"] });
+    fireEvent.click(screen.getByRole("button", { name: "Remove 0x123" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(onRemoveWallet).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Remove 0x123" })).toBeInTheDocument();
   });
 
   test("closes with the close button and with Escape", () => {
@@ -90,14 +119,14 @@ describe("ControlPanel Component", () => {
     openDisplayTab();
 
     expect(screen.getByRole("tab", { name: "Display" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByLabelText("Interval:")).toHaveValue(4);
+    expect(screen.getByLabelText("Interval")).toHaveValue(4);
   });
 
   test("updates the interval in milliseconds", () => {
     const { onUpdateSettings } = renderPanel();
     openDisplayTab();
 
-    fireEvent.change(screen.getByLabelText("Interval:"), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText("Interval"), { target: { value: "5" } });
     expect(onUpdateSettings).toHaveBeenCalledWith({ interval: 5000 });
   });
 
@@ -105,7 +134,7 @@ describe("ControlPanel Component", () => {
     const props = { wallets: [], background: "#ffffff", onUpdateSettings: jest.fn() };
     const { rerender } = render(<ControlPanel {...props} interval={3000} />);
     openDisplayTab();
-    const field = () => screen.getByLabelText("Interval:");
+    const field = () => screen.getByLabelText("Interval");
 
     rerender(<ControlPanel {...props} interval={8000} />);
     expect(field()).toHaveValue(8);
@@ -118,7 +147,7 @@ describe("ControlPanel Component", () => {
   test("rejects intervals below 1 second", () => {
     const { onUpdateSettings } = renderPanel();
     openDisplayTab();
-    const input = screen.getByLabelText("Interval:");
+    const input = screen.getByLabelText("Interval");
 
     fireEvent.change(input, { target: { value: "0" } });
     fireEvent.change(input, { target: { value: "-2" } });
@@ -193,7 +222,7 @@ describe("ControlPanel Component", () => {
       openEditor();
 
       expect(screen.getByRole("form", { name: "New collection" })).toBeInTheDocument();
-      expect(screen.getByLabelText("Name:")).toHaveValue("Collection 1");
+      expect(screen.getByLabelText("Name")).toHaveValue("Collection 1");
       expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
     });
 
@@ -242,7 +271,7 @@ describe("ControlPanel Component", () => {
       fireEvent.click(screen.getByRole("button", { name: "Choose NFTs for Morning" }));
 
       expect(screen.getByText("Choose the NFTs in “Morning”")).toBeInTheDocument();
-      fireEvent.change(screen.getByLabelText("Name:"), { target: { value: "Early" } });
+      fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Early" } });
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
       expect(onUpdateCollection).toHaveBeenCalledWith("c1", { name: "Early", items: ["0xa:1"] });

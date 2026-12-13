@@ -2,9 +2,7 @@ import React, { useMemo, useState } from "react";
 import { artworkImage } from "../utils/artworkImage";
 import { MAX_NAME_LENGTH } from "../utils/collections";
 import { indexNFTs, nftKey, orderSelection } from "../utils/playlist";
-
-const focusRing =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+import { Button, focusRing, textField } from "./ui";
 
 const THUMBNAIL = { widths: [256, 512], defaultWidth: 256, sizes: "176px" };
 const FALLBACK_IMAGE = "https://arweave.net/c354rSc2YXAYmeRgmAM3dEoRoOPY9Fdwy_tWHLtCEWI";
@@ -46,8 +44,8 @@ function CollectionEditor({ initialName, initialItems = [], isNew, walletNFTs, l
   return (
     <form onSubmit={handleSave} aria-label={isNew ? "New collection" : `Edit ${initialName}`} className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center justify-center gap-3">
-        <label htmlFor="collection-name" className="text-lg font-medium">
-          Name:
+        <label htmlFor="collection-name" className="text-lg">
+          Name
         </label>
         <input
           id="collection-name"
@@ -55,11 +53,11 @@ function CollectionEditor({ initialName, initialItems = [], isNew, walletNFTs, l
           value={name}
           maxLength={MAX_NAME_LENGTH}
           onChange={(e) => setName(e.target.value)}
-          className="w-72 max-w-full rounded-full bg-chrome px-4 py-1 text-lg text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          className={`w-72 max-w-full ${textField}`}
         />
       </div>
 
-      <div className="mt-5 min-h-0 flex-1 overflow-y-auto rounded-2xl bg-black/15 px-4 pb-4">
+      <div className="mt-5 min-h-0 flex-1 overflow-y-auto rounded-2xl bg-white/5 px-4 pb-4">
         {loading && walletNFTs.length === 0 ? (
           <p className="py-10 text-center text-white/70">Loading NFTs...</p>
         ) : walletNFTs.length === 0 ? (
@@ -85,7 +83,7 @@ function CollectionEditor({ initialName, initialItems = [], isNew, walletNFTs, l
             <button
               type="button"
               onClick={() => setMany(unavailable, false)}
-              className={`rounded-full border border-amber-100/60 px-3 py-0.5 transition hover:bg-amber-100/10 ${focusRing}`}
+              className={`rounded-full border border-amber-100/60 px-4 py-0.5 transition hover:bg-amber-100/10 ${focusRing}`}
             >
               Remove them
             </button>
@@ -94,25 +92,19 @@ function CollectionEditor({ initialName, initialItems = [], isNew, walletNFTs, l
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <span className="tabular-nums text-white/80" aria-live="polite">
+        <span className="text-sm tabular-nums text-white/70" aria-live="polite">
           {selected.size} selected
         </span>
         <span className="flex gap-3">
-          <button
-            type="button"
-            onClick={onCancel}
-            className={`rounded-full border-2 border-chrome px-5 py-1 text-lg text-chrome transition hover:bg-chrome hover:text-panel ${focusRing}`}
-          >
-            Cancel
-          </button>
-          <button
+          <Button onClick={onCancel}>Cancel</Button>
+          <Button
             type="submit"
+            variant="primary"
             disabled={selected.size === 0}
             title={selected.size === 0 ? "Select at least one NFT" : undefined}
-            className={`rounded-full bg-chrome px-6 py-1 text-lg font-medium text-panel transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
           >
             {isNew ? "Create" : "Save"}
-          </button>
+          </Button>
         </span>
       </div>
     </form>
@@ -128,7 +120,7 @@ function WalletGroup({ group, selected, onToggle, onSetMany }) {
   return (
     <section aria-label={`NFTs in ${wallet}`} className="pt-1">
       {/* Sticky so the wallet stays visible while scrolling its NFTs. */}
-      <header className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-3 bg-[#3a3a3a] px-4 py-2.5">
+      <header className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-3 bg-[#4f4f4f] px-4 py-2.5">
         <span className="min-w-0 truncate font-mono text-sm text-white/90" title={wallet}>
           {wallet}
         </span>
@@ -140,7 +132,7 @@ function WalletGroup({ group, selected, onToggle, onSetMany }) {
             <button
               type="button"
               onClick={() => onSetMany(keys, !allSelected)}
-              className={`rounded-full border border-white/40 px-3 py-0.5 transition hover:bg-white/10 ${focusRing}`}
+              className={`rounded-full border border-white/40 px-4 py-0.5 transition hover:bg-white/10 ${focusRing}`}
             >
               {allSelected ? "Clear" : "Select all"}
             </button>

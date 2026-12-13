@@ -3,6 +3,7 @@ import Slideshow from "./components/Slideshow";
 import ControlPanel from "./components/ControlPanel";
 import Notice from "./components/Notice";
 import { GearIcon } from "./components/icons";
+import { focusRing } from "./components/ui";
 import { useExhibitorState } from "./hooks/useExhibitorState";
 import { useWalletNFTs } from "./hooks/useWalletNFTs";
 import { buildPlaylist } from "./utils/playlist";
@@ -58,11 +59,11 @@ function App() {
           touch devices can't hover, so there it always stays visible. */}
       <header
         data-autohide={!headerPinned}
-        className={`fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between bg-chrome px-6 transition-opacity duration-300 sm:px-16 ${
+        className={`fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between bg-panel/95 px-6 text-white shadow-lg backdrop-blur transition-opacity duration-300 sm:px-12 ${
           headerPinned ? "opacity-100" : "[@media(hover:hover)]:opacity-0 hover:opacity-100 focus-within:opacity-100"
         }`}
       >
-        <h1 className="text-xl font-bold text-white">Art Exhibitor</h1>
+        <h1 className="text-xl font-medium">Art Exhibitor</h1>
         <button
           ref={gearRef}
           type="button"
@@ -70,9 +71,9 @@ function App() {
           aria-label="Open control panel"
           aria-haspopup="dialog"
           aria-expanded={panelOpen}
-          className="rounded-full p-1 text-neutral-700 transition hover:text-neutral-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-neutral-700"
+          className={`rounded-full p-1 text-white/70 transition hover:text-white ${focusRing}`}
         >
-          <GearIcon className="h-9 w-9" />
+          <GearIcon className="h-7 w-7" />
         </button>
       </header>
 
