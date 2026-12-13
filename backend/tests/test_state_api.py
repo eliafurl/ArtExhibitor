@@ -1,0 +1,166 @@
+"""Tests for the persisted-state endpoints, against a fresh in-memory store each time."""
+import unittest
+from unittest.mock import MagicMock, patch
+import src.application.app as app_module
+from src.application.app import app
+from src.application.art_exhibitor import ArtExhibitor
+from src.models.nft_metadata import NFTMetadata
+from src.storage.store import Store
+
+WALLET = "0x" + "ab" * 20
+OTHER_WALLET = "0x" + "cd" * 20
+
+
+class StateApiTestCase(unittest.TestCase):
+    def setUp(self):
+        self.store = Store()
+        self.exhibitor = ArtExhibitor("key", store=self.store)
+        self.exhibitor.fetcher = MagicMock()
+        self.exhibitor.fetcher.fetch_nfts.return_value = [NFTMetadata("Art", "", "x.png", "0xa", "1")]
+        patches = [
+            patch.object(app_module, "_store", self.store),
+            patch.object(app_module, "_art_exhibitor", self.exhibitor),
+        ]
+        for p in patches:
+            p.start()
+            self.addCleanup(p.stop)
+        self.client = app.test_client()
+
+
+class TestState(StateApiTestCase):
+    def test_state_combines_wallets_settings_and_collections(self):
+        self.store.add_wallet(WALLET)
+        self.exhibitor.wallets = self.store.list_wallets()
+        self.store.create_collection({"id": "c1", "name": "Night", "enabled": False, "items": ["0xa:1"]})
+
+        response = self.client.get("/api/state")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json, {
+            "wallets": [WALLET],
+            "settings": {"interval": 3000, "background": "#ffffff"},
+            "collections": [{"id": "c1", "name": "Night", "enabled": False, "items": ["0xa:1"]}],
+        })
+
+
+class TestWallets(StateApiTestCase):
+    def test_add_wallet_fetches_then_stores_it(self):
+        response = self.client.post("/api/wallets", json={"address": WALLET})
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json, {"address": WALLET})
+        self.assertEqual(self.store.list_wallets(), [WALLET])
+        self.exhibitor.fetcher.fetch_nfts.assert_called_once_with(WALLET)
+
+    def test_adding_a_tracked_wallet_again_ignores_case(self):
+        self.client.post("/api/wallets", json={"address": WALLET})
+        response = self.client.post("/api/wallets", json={"address": WALLET.upper().replace("0X", "0x")})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json, {"address": WALLET})
+        self.assertEqual(self.store.list_wallets(), [WALLET])
+
+    def test_a_wallet_that_fails_to_load_is_not_stored(self):
+        self.exhibitor.fetcher.fetch_nfts.side_effect = RuntimeError("OpenSea down")
+
+        response = self.client.post("/api/wallets", json={"address": WALLET})
+
+        self.assertEqual(response.status_code, 502)
+        self.assertIn("OpenSea down", response.json["error"])
+        self.assertEqual(self.store.list_wallets(), [])
+
+    def test_rejects_malformed_wallets(self):
+        for body in [{"address": "0x123"}, {}, ["0x"], None]:
+            with self.subTest(body=body):
+                response = self.client.post("/api/wallets", json=body)
+                self.assertEqual(response.status_code, 400)
+
+    def test_wallets_from_nfts_endpoint_are_stored_and_removable(self):
+        self.client.get(f"/api/nfts?wallet={WALLET}")
+        self.assertEqual(self.store.list_wallets(), [WALLET])
+
+        response = self.client.delete(f"/api/wallets/{WALLET.upper().replace('0X', '0x')}")
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(self.store.list_wallets(), [])
+
+    def test_wallets_survive_a_restart(self):
+        self.client.post("/api/wallets", json={"address": WALLET})
+        self.client.post("/api/wallets", json={"address": OTHER_WALLET})
+
+        restarted = ArtExhibitor("key", store=self.store)
+        self.assertEqual(restarted.get_wallets(), [WALLET, OTHER_WALLET])
+
+
+class TestSettings(StateApiTestCase):
+    def test_get_and_patch_settings(self):
+        self.assertEqual(self.client.get("/api/settings").json, {"interval": 3000, "background": "#ffffff"})
+
+        response = self.client.patch("/api/settings", json={"background": "#1E3A8A"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json, {"interval": 3000, "background": "#1e3a8a"})
+        self.assertEqual(self.store.get_settings()["background"], "#1e3a8a")
+
+    def test_rejects_invalid_settings(self):
+        response = self.client.patch("/api/settings", json={"interval": 10})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("interval", response.json["error"])
+        self.assertEqual(self.store.get_settings()["interval"], 3000)
+
+    def test_rejects_non_json_bodies(self):
+        response = self.client.patch("/api/settings", data="interval=5000", content_type="text/plain")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json, {"error": "Expected a JSON body"})
+
+
+class TestCollections(StateApiTestCase):
+    def test_create_list_update_delete(self):
+        created = self.client.post("/api/collections", json={"id": "c1", "name": "Night", "items": ["0xa:1"]})
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(created.json, {"id": "c1", "name": "Night", "enabled": False, "items": ["0xa:1"]})
+
+        updated = self.client.patch("/api/collections/c1", json={"enabled": True, "items": ["0xb:2", "0xa:1"]})
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.json["items"], ["0xb:2", "0xa:1"])
+        self.assertTrue(updated.json["enabled"])
+
+        self.assertEqual(self.client.get("/api/collections").json, [updated.json])
+
+        self.assertEqual(self.client.delete("/api/collections/c1").status_code, 204)
+        self.assertEqual(self.client.get("/api/collections").json, [])
+
+    def test_server_generates_an_id_when_missing(self):
+        response = self.client.post("/api/collections", json={"name": "x"})
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(response.json["id"].startswith("col-"))
+
+    def test_duplicate_id_conflicts(self):
+        self.client.post("/api/collections", json={"id": "c1", "name": "x"})
+        self.assertEqual(self.client.post("/api/collections", json={"id": "c1", "name": "y"}).status_code, 409)
+
+    def test_emptying_a_collection_disables_it(self):
+        self.client.post("/api/collections", json={"id": "c1", "name": "x", "enabled": True, "items": ["0xa:1"]})
+        response = self.client.patch("/api/collections/c1", json={"items": []})
+        self.assertFalse(response.json["enabled"])
+
+    def test_unknown_collection(self):
+        self.assertEqual(self.client.patch("/api/collections/nope", json={"name": "x"}).status_code, 404)
+        self.assertEqual(self.client.delete("/api/collections/nope").status_code, 404)
+
+    def test_rejects_invalid_collections(self):
+        response = self.client.post("/api/collections", json={"name": "x", "items": ["not-a-key"]})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Invalid NFT key", response.json["error"])
+
+    def test_limits_the_number_of_collections(self):
+        with patch.object(app_module, "MAX_COLLECTIONS", 2):
+            for i in range(2):
+                self.assertEqual(self.client.post("/api/collections", json={"name": f"c{i}"}).status_code, 201)
+            self.assertEqual(self.client.post("/api/collections", json={"name": "c3"}).status_code, 400)
+
+    def test_rejects_oversized_requests(self):
+        response = self.client.post("/api/collections", data="x" * (300 * 1024), content_type="application/json")
+        self.assertEqual(response.status_code, 413)
+
+
+if __name__ == "__main__":
+    unittest.main()

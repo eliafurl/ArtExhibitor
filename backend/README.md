@@ -12,7 +12,19 @@ From the `backend/` directory, with the virtual environment active:
 python -m src.application.app
 ```
 
-The server listens on `http://127.0.0.1:5001`. CORS allows requests to `/api/*` from `http://localhost:3000` (the React dev server).
+The server listens on `http://127.0.0.1:5001`. CORS allows requests to `/api/*` from `http://localhost:3000` (the React dev server) by default.
+
+Wallets, display settings and collections are saved in an SQLite database, `backend/data/art_exhibitor.db` by default, so they survive restarts. The folder is created on first start and is ignored by git. NFT data isn't saved: it's fetched from OpenSea again after a restart, so it stays current.
+
+### Editing from other devices (e.g. a phone)
+
+The API has **no login**: anyone who can reach it can change wallets, settings and collections. To allow other devices on your network:
+
+```bash
+FLASK_HOST=0.0.0.0 CORS_ORIGINS="http://localhost:3000,http://<this-machine's-IP>:3000" python -m src.application.app
+```
+
+The server refuses to start when `FLASK_DEBUG` is on and `FLASK_HOST` isn't local: the debugger would let anyone on the network run code.
 
 ### Configuration
 
@@ -24,7 +36,9 @@ Values are read from a `.env` file (see the root README) or from the environment
 | `TEST_WALLET_1`   | Yes      | Wallet with NFTs, used by the live-API tests. |
 | `TEST_WALLET_2`   | Yes      | Second wallet, used by the live-API tests. |
 | `FLASK_DEBUG`     | No       | `1` to enable Flask debug mode. Off by default. |
-| `FLASK_HOST`      | No       | Interface to bind. Defaults to `127.0.0.1`. Never combine `0.0.0.0` with `FLASK_DEBUG=1`: the debugger allows remote code execution. |
+| `FLASK_HOST`      | No       | Interface to bind. Defaults to `127.0.0.1`. Use `0.0.0.0` to accept other devices. Refused together with `FLASK_DEBUG=1`. |
+| `CORS_ORIGINS`    | No       | Comma-separated browser origins allowed to call the API. Defaults to `http://localhost:3000`. |
+| `ART_EXHIBITOR_DB` | No      | Path of the SQLite database. Defaults to `backend/data/art_exhibitor.db`. Tests use a temporary file. |
 
 ### Tests
 
@@ -46,13 +60,15 @@ pytest --ignore=tests/test_real_data.py -k "not test_real_data"
 
 ```
 app.py (Flask routes) → ArtExhibitor → NFTFetcher → APIClient → OpenSea v2
-                                         ↓
-                                    NFTMetadata
+   │  │                     │             ↓
+   │  │                     ↓        NFTMetadata
+   │  └──────────────────→ Store (SQLite: wallets, settings, collections)
+   └→ validation.py (checks every input)
 ```
 
 ### `ArtExhibitor` — `src/application/art_exhibitor.py`
 
-Tracks wallets and caches their NFTs in memory. State is lost when the server restarts.
+Tracks wallets and caches their NFTs. Wallets are saved through the `Store` and reloaded on start; NFT data is cached in memory only. Addresses are matched case-insensitively and kept as first entered.
 
 - **Attributes**
   - `wallets`: tracked wallet addresses, in the order they were added.
@@ -99,9 +115,41 @@ The wallet endpoint doesn't return an artist or creator name, so the API doesn't
 
 ---
 
+### `Store` — `src/storage/store.py`
+
+SQLite storage (standard library only). Tables: `wallets`, `settings` (JSON values), `collections` and `collection_items` (ordered NFT keys, deleted with their collection). A lock serialises access from Flask's request threads.
+
+### Validation — `src/application/validation.py`
+
+Every write is checked before it's stored, since anyone on the network may call the API:
+
+- **Wallets:** `0x` followed by 40 hexadecimal characters.
+- **Settings:** `interval` is an integer from 1000 to 3 600 000 ms; `background` is a `#rrggbb` color (stored lowercase). Unknown keys are rejected.
+- **Collections:**
+  - `id`: letters, digits, `-` and `_`, up to 64 characters (generated when omitted);
+  - `name`: non-empty, trimmed, cut to 60 characters;
+  - `items`: up to 1000 NFT keys of the form `<lowercase contract>:<token id>`, duplicates dropped;
+  - a collection without items is never enabled;
+  - at most 200 collections.
+- **Request size:** bodies over 256 KB are refused with `413`.
+
 ## API reference
 
-Errors are returned as JSON: `{"error": "<message>"}`.
+Errors are returned as JSON: `{"error": "<message>"}`. Invalid input gets `400`.
+
+### `GET /api/state`
+
+Everything the frontend needs on load, in one request:
+
+```json
+{
+  "wallets": ["0x23C3…857DE"],
+  "settings": { "interval": 3000, "background": "#ffffff" },
+  "collections": [
+    { "id": "col-night", "name": "Night", "enabled": true, "items": ["0x244c…70c2:1"] }
+  ]
+}
+```
 
 ### `GET /api/`
 
@@ -131,12 +179,23 @@ Returns the NFTs owned by `wallet`. If the wallet isn't tracked yet, it's fetche
 
 | Status | Meaning |
 |--------|---------|
-| `400`  | `wallet` is missing: `{"error": "Wallet address is required"}` |
+| `400`  | `wallet` is missing or isn't a valid address. |
 | `500`  | The OpenSea request failed (bad key, timeout, rate limit after retries, …). The body carries the exception message, and the wallet isn't tracked. |
 
 ### `GET /api/wallets`
 
 Returns the tracked wallet addresses, for example `["0xabc…", "0xdef…"]`, with status `200`.
+
+### `POST /api/wallets`
+
+Adds a wallet: `{"address": "0x…"}`. Its NFTs are fetched first, so only wallets that load are saved.
+
+| Status | Meaning |
+|--------|---------|
+| `201`  | Added: `{"address": "0x…"}` |
+| `200`  | Already tracked (any capitalization); returns the tracked spelling. |
+| `400`  | Not a valid address. |
+| `502`  | The NFTs couldn't be loaded; the wallet isn't saved. |
 
 ### `DELETE /api/wallets/<address>`
 
@@ -147,3 +206,29 @@ Stops tracking a wallet and drops its cached NFTs.
 | `204`  | Removed. The body is empty. |
 | `404`  | The wallet wasn't tracked: `{"error": "Wallet not found"}` |
 | `500`  | Unexpected error. |
+
+### `GET /api/settings`, `PATCH /api/settings`
+
+`GET` returns `{"interval": 3000, "background": "#ffffff"}`. `PATCH` changes any subset, e.g. `{"interval": 5000}`, and returns all settings.
+
+### `GET /api/collections`
+
+The collections in display order: `[{"id", "name", "enabled", "items"}, …]`.
+
+### `POST /api/collections`
+
+Creates `{"id"?, "name", "enabled"?, "items"?}` at the end of the list. The client may choose the `id` (so the UI can show the collection immediately); otherwise one is generated.
+
+| Status | Meaning |
+|--------|---------|
+| `201`  | Created; returns the stored collection. |
+| `400`  | Invalid input, or the 200-collection limit is reached. |
+| `409`  | The `id` is already used. |
+
+### `PATCH /api/collections/<id>`
+
+Changes any of `name`, `enabled`, `items` (items replace the list, in the given order). Emptying a collection disables it. `404` if the collection doesn't exist.
+
+### `DELETE /api/collections/<id>`
+
+`204` when deleted, `404` if it doesn't exist.
