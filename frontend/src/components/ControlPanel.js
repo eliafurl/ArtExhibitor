@@ -3,6 +3,13 @@ import { CloseIcon } from "./icons";
 
 export const MIN_INTERVAL_SECONDS = 1;
 
+export const BACKGROUND_PRESETS = [
+  { name: "White", value: "#ffffff" },
+  { name: "Light gray", value: "#e5e5e5" },
+  { name: "Dark gray", value: "#262626" },
+  { name: "Black", value: "#000000" },
+];
+
 const TABS = [
   { id: "wallets", label: "Wallets" },
   { id: "display", label: "Display" },
@@ -15,6 +22,7 @@ function ControlPanel({
   onClose,
   wallets,
   interval,
+  background,
 }) {
   const [tab, setTab] = useState("wallets");
   const dialogRef = useRef(null);
@@ -81,7 +89,7 @@ function ControlPanel({
           {tab === "wallets" ? (
             <WalletsTab wallets={wallets} onAddWallet={onAddWallet} onRemoveWallet={onRemoveWallet} />
           ) : (
-            <DisplayTab interval={interval} onUpdateSettings={onUpdateSettings} />
+            <DisplayTab interval={interval} background={background} onUpdateSettings={onUpdateSettings} />
           )}
         </div>
       </div>
@@ -158,7 +166,7 @@ function WalletsTab({ wallets, onAddWallet, onRemoveWallet }) {
   );
 }
 
-function DisplayTab({ interval, onUpdateSettings }) {
+function DisplayTab({ interval, background, onUpdateSettings }) {
   // Keep the raw text so the field can be cleared or edited freely.
   const [secondsInput, setSecondsInput] = useState(String(interval / 1000));
   const seconds = Number(secondsInput);
@@ -202,6 +210,60 @@ function DisplayTab({ interval, onUpdateSettings }) {
       <p id="interval-help" className={`mt-3 text-sm ${valid ? "invisible" : "text-red-300"}`}>
         Enter at least {MIN_INTERVAL_SECONDS} second.
       </p>
+
+      <BackgroundPicker
+        value={background}
+        onChange={(color) => onUpdateSettings({ background: color })}
+      />
+    </div>
+  );
+}
+
+function BackgroundPicker({ value, onChange }) {
+  const current = (value || "").toLowerCase();
+  const isPreset = BACKGROUND_PRESETS.some((p) => p.value === current);
+  const swatch =
+    "h-9 w-9 shrink-0 rounded-full border-2 border-chrome transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+  const selected = "ring-2 ring-white ring-offset-2 ring-offset-panel";
+
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-center gap-4">
+      <span id="background-label" className="text-xl font-medium">
+        Background:
+      </span>
+      <div role="radiogroup" aria-labelledby="background-label" className="flex items-center gap-3">
+        {BACKGROUND_PRESETS.map(({ name, value: color }) => (
+          <button
+            key={color}
+            type="button"
+            role="radio"
+            aria-checked={current === color}
+            aria-label={name}
+            title={name}
+            onClick={() => onChange(color)}
+            className={`${swatch} ${current === color ? selected : ""}`}
+            style={{ backgroundColor: color }}
+          />
+        ))}
+        {/* Native color picker, styled as a swatch. Selected when the color isn't a preset. */}
+        <label
+          title="Custom color"
+          className={`relative cursor-pointer ${swatch} ${!isPreset ? selected : ""} focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-white`}
+          style={{
+            background: isPreset
+              ? "conic-gradient(#f87171, #facc15, #4ade80, #38bdf8, #a78bfa, #f472b6, #f87171)"
+              : current,
+          }}
+        >
+          <input
+            type="color"
+            aria-label="Custom background color"
+            value={/^#[0-9a-f]{6}$/.test(current) ? current : "#ffffff"}
+            onChange={(e) => onChange(e.target.value.toLowerCase())}
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+          />
+        </label>
+      </div>
     </div>
   );
 }

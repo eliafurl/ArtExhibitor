@@ -73,4 +73,26 @@ describe("Slideshow Component", () => {
 
     expect(await screen.findByText("1 / 2")).toBeInTheDocument();
   });
+
+  test("fills the slideshow with the background and uses light text on dark colors", async () => {
+    fetchNFTsAPI.mockResolvedValueOnce([
+      { name: "Night Piece", image_url: "1.png", contract_address: "0x1", token_id: "1" },
+    ]);
+
+    render(<Slideshow wallets={["0x123"]} interval={3000} background="#000000" />);
+
+    const title = await screen.findByText("Night Piece");
+    expect(screen.getByRole("region", { name: "NFT slideshow" })).toHaveStyle({ backgroundColor: "#000000" });
+    expect(title).toHaveClass("text-neutral-100");
+  });
+
+  test("uses dark text on light backgrounds", async () => {
+    fetchNFTsAPI.mockResolvedValueOnce([
+      { name: "Day Piece", image_url: "1.png", contract_address: "0x1", token_id: "1" },
+    ]);
+
+    render(<Slideshow wallets={["0x123"]} interval={3000} background="#e5e5e5" />);
+
+    expect(await screen.findByText("Day Piece")).toHaveClass("text-neutral-800");
+  });
 });

@@ -3,7 +3,7 @@ import { artworkImage } from "../utils/artworkImage";
 
 const FALLBACK_IMAGE = "https://arweave.net/c354rSc2YXAYmeRgmAM3dEoRoOPY9Fdwy_tWHLtCEWI";
 
-function NFTCard({ nft }) {
+function NFTCard({ nft, dark = false }) {
   const image = artworkImage(nft.image_url || FALLBACK_IMAGE);
 
   return (
@@ -16,9 +16,11 @@ function NFTCard({ nft }) {
         className="h-[65vh] w-full object-contain"
       />
       <figcaption className="mt-6">
-        <h3 className="text-xl font-semibold text-neutral-800">{nft.name || "Untitled NFT"}</h3>
+        <h3 className={`text-xl font-semibold ${dark ? "text-neutral-100" : "text-neutral-800"}`}>{nft.name || "Untitled NFT"}</h3>
         {/* The backend doesn't provide an artist yet; only show it when present. */}
-        {nft.artist && <p className="mt-1 text-neutral-500">{nft.artist}</p>}
+        {nft.artist && (
+          <p className={`mt-1 ${dark ? "text-neutral-300" : "text-neutral-500"}`}>{nft.artist}</p>
+        )}
       </figcaption>
     </figure>
   );

@@ -9,7 +9,7 @@ const renderPanel = (props = {}) => {
     onUpdateSettings: jest.fn(),
     onClose: jest.fn(),
   };
-  render(<ControlPanel wallets={[]} interval={3000} {...handlers} {...props} />);
+  render(<ControlPanel wallets={[]} interval={3000} background="#ffffff" {...handlers} {...props} />);
   return { ...handlers, ...props };
 };
 
@@ -112,5 +112,37 @@ describe("ControlPanel Component", () => {
 
     expect(onUpdateSettings).not.toHaveBeenCalled();
     expect(input).toHaveAttribute("aria-invalid", "true");
+  });
+
+  test("shows the current background as the selected swatch", () => {
+    renderPanel({ background: "#000000" });
+    openDisplayTab();
+
+    expect(screen.getByRole("radio", { name: "Black" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: "White" })).toHaveAttribute("aria-checked", "false");
+  });
+
+  test("picks a preset background", () => {
+    const { onUpdateSettings } = renderPanel();
+    openDisplayTab();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Dark gray" }));
+    expect(onUpdateSettings).toHaveBeenCalledWith({ background: "#262626" });
+  });
+
+  test("picks a custom background color", () => {
+    const { onUpdateSettings } = renderPanel();
+    openDisplayTab();
+
+    fireEvent.input(screen.getByLabelText("Custom background color"), { target: { value: "#1E3A8A" } });
+    expect(onUpdateSettings).toHaveBeenCalledWith({ background: "#1e3a8a" });
+  });
+
+  test("no preset is selected when the background is a custom color", () => {
+    renderPanel({ background: "#1e3a8a" });
+    openDisplayTab();
+
+    screen.getAllByRole("radio").forEach((radio) => expect(radio).toHaveAttribute("aria-checked", "false"));
+    expect(screen.getByLabelText("Custom background color")).toHaveValue("#1e3a8a");
   });
 });

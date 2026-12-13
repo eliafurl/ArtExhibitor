@@ -4,8 +4,10 @@ import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 import { fetchNFTsAPI } from "../services/api";
 import NFTCard from "./NFTCard";
+import { isDarkColor } from "../utils/color";
 
-function Slideshow({ wallets, interval }) {
+function Slideshow({ wallets, interval, background = "#ffffff" }) {
+  const dark = isDarkColor(background);
   const [nfts, setNfts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -69,22 +71,31 @@ function Slideshow({ wallets, interval }) {
     : null;
 
   return (
-    <section aria-label="NFT slideshow" className="flex flex-1 flex-col justify-center px-4 py-8">
+    <section
+      aria-label="NFT slideshow"
+      className="flex flex-1 flex-col justify-center px-4 py-8 transition-colors duration-300"
+      style={{ backgroundColor: background }}
+    >
       {error && (
-        <p role="alert" className="mb-4 text-center text-sm text-red-600">
+        <p role="alert" className={`mb-4 text-center text-sm ${dark ? "text-red-300" : "text-red-600"}`}>
           {error}
         </p>
       )}
-      {status && <p className="text-center text-lg text-neutral-500">{status}</p>}
+      {status && (
+        <p className={`text-center text-lg ${dark ? "text-neutral-300" : "text-neutral-500"}`}>{status}</p>
+      )}
       {!loading && nfts.length > 0 && (
         <div className="mx-auto w-full max-w-5xl">
           <Slider {...sliderSettings}>
             {nfts.map((nft, index) => (
-              <NFTCard key={`${nft.contract_address}:${nft.token_id}:${index}`} nft={nft} />
+              <NFTCard key={`${nft.contract_address}:${nft.token_id}:${index}`} nft={nft} dark={dark} />
             ))}
           </Slider>
           {nfts.length > 1 && (
-            <p className="mt-3 text-center text-sm tabular-nums text-neutral-400" aria-live="polite">
+            <p
+              className={`mt-3 text-center text-sm tabular-nums ${dark ? "text-neutral-300" : "text-neutral-500"}`}
+              aria-live="polite"
+            >
               {current + 1} / {nfts.length}
             </p>
           )}

@@ -134,4 +134,23 @@ describe("App Component", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(gear).toHaveFocus();
   });
+
+  test("changes the slideshow background from the Display tab", async () => {
+    render(<App />);
+    openPanel();
+    await waitFor(() => expect(fetchWalletsAPI).toHaveBeenCalled());
+
+    const slideshow = screen.getByRole("region", { name: "NFT slideshow" });
+    expect(slideshow).toHaveStyle({ backgroundColor: "#ffffff" });
+
+    fireEvent.click(screen.getByRole("tab", { name: "Display" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Black" }));
+    expect(slideshow).toHaveStyle({ backgroundColor: "#000000" });
+
+    // Reopening the panel keeps the choice.
+    fireEvent.click(screen.getByRole("button", { name: "Close control panel" }));
+    openPanel();
+    fireEvent.click(screen.getByRole("tab", { name: "Display" }));
+    expect(screen.getByRole("radio", { name: "Black" })).toHaveAttribute("aria-checked", "true");
+  });
 });

@@ -9,7 +9,7 @@ const sameWallet = (a, b) => a.toLowerCase() === b.toLowerCase();
 
 function App() {
   const [wallets, setWallets] = useState([]);
-  const [settings, setSettings] = useState({ interval: 3000 });
+  const [settings, setSettings] = useState({ interval: 3000, background: "#ffffff" });
   const [panelOpen, setPanelOpen] = useState(false);
   const gearRef = useRef(null);
 
@@ -89,7 +89,7 @@ function App() {
       </header>
 
       <main className="flex flex-1 flex-col">
-        <Slideshow wallets={wallets} interval={settings.interval} />
+        <Slideshow wallets={wallets} interval={settings.interval} background={settings.background} />
       </main>
 
       {panelOpen && (
@@ -100,6 +100,7 @@ function App() {
           onClose={closePanel}
           wallets={wallets}
           interval={settings.interval}
+          background={settings.background}
         />
       )}
     </div>
