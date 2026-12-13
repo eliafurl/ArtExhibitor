@@ -1,16 +1,28 @@
 import React from "react";
+import { artworkImage } from "../utils/artworkImage";
 
-function NFTCard({ nft }) {
+const FALLBACK_IMAGE = "https://arweave.net/c354rSc2YXAYmeRgmAM3dEoRoOPY9Fdwy_tWHLtCEWI";
+
+function NFTCard({ nft, dark = false }) {
+  const image = artworkImage(nft.image_url || FALLBACK_IMAGE);
+
   return (
-    <div style={{ textAlign: "center" }}>
+    <figure className="flex flex-col items-center px-2 text-center">
+      {/* Fixed-height frame: the artwork keeps its aspect ratio (object-contain,
+          never cropped) and the caption stays in place from slide to slide. */}
       <img
-        src={nft.image_url || "https://arweave.net/c354rSc2YXAYmeRgmAM3dEoRoOPY9Fdwy_tWHLtCEWI"}
+        {...image}
         alt={nft.name || "NFT Image"}
-        style={{ maxWidth: "100%", maxHeight: "300px" }}
+        className="h-[65vh] w-full object-contain"
       />
-      <h3>{nft.name || "Untitled NFT"}</h3>
-      <p>{nft.artist || "Unknown Artist"}</p>
-    </div>
+      <figcaption className="mt-6">
+        <h3 className={`text-xl font-semibold ${dark ? "text-neutral-100" : "text-neutral-800"}`}>{nft.name || "Untitled NFT"}</h3>
+        {/* The backend doesn't provide an artist yet; only show it when present. */}
+        {nft.artist && (
+          <p className={`mt-1 ${dark ? "text-neutral-300" : "text-neutral-500"}`}>{nft.artist}</p>
+        )}
+      </figcaption>
+    </figure>
   );
 }
 

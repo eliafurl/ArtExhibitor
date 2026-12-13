@@ -1,4 +1,5 @@
 import logging
+import os
 from flask import Flask, request, jsonify, Response
 from flask_cors import CORS
 from src.application.art_exhibitor import ArtExhibitor
@@ -81,12 +82,8 @@ def home() -> Response:
     return "ArtExhibitor is running!", 200 # OK
 
 if __name__ == '__main__':
-    # Run the Flask application
-
-    # This will allow the application to be accessed from any IP address on port 5001.
-    # Make sure to set the OPENSEA_API_KEY environment variable before running the application.
-    # You can set it in your terminal or in a .env file if you're using a library like python-dotenv.
-    # Example: export OPENSEA_API_KEY='your_opensea_api_key_here' 
-    app.run(host="0.0.0.0", port=5001, debug=True)
-    # Note: The debug=True option is set for development purposes.
-    # In production, it should be set to False or removed.
+    # Bind to localhost only. Debug mode (and the Werkzeug interactive debugger)
+    # is opt-in via FLASK_DEBUG=1 and must never be exposed on a network interface.
+    debug = os.getenv("FLASK_DEBUG", "0").lower() in ("1", "true", "yes")
+    host = os.getenv("FLASK_HOST", "127.0.0.1")
+    app.run(host=host, port=5001, debug=debug)

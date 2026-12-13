@@ -27,9 +27,8 @@ class TestArtExhibitor(unittest.TestCase):
         self.assertNotEqual(nfts[nft_index].name, "")
         self.assertNotEqual(nfts[nft_index].description, "")
         self.assertNotEqual(nfts[nft_index].image_url, "")
-        # Not all NFTs have contract address and token ID in the metadata
-        # self.assertNotEqual(nfts[nft_index].contract_address, "")
-        # self.assertNotEqual(nfts[nft_index].token_id, "")
+        self.assertNotEqual(nfts[nft_index].contract_address, "")
+        self.assertNotEqual(nfts[nft_index].token_id, "")
         
     # TEST_WALLET_1 should be a real wallet address with NFTs
     def test_get_nfts_with_real_data(self):
@@ -48,7 +47,6 @@ class TestArtExhibitor(unittest.TestCase):
         self.assertNotEqual(nfts[nft_index].name, "")
         self.assertNotEqual(nfts[nft_index].description, "")
         self.assertNotEqual(nfts[nft_index].image_url, "")
-        # Not all NFTs have contract address and token ID in the metadata
-        # self.assertNotEqual(nfts[nft_index].contract_address, "")
-        # self.assertNotEqual(nfts[nft_index].token_id, "")
+        self.assertNotEqual(nfts[nft_index].contract_address, "")
+        self.assertNotEqual(nfts[nft_index].token_id, "")
             
