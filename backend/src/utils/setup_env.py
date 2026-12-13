@@ -15,7 +15,3 @@ def get_env_variable(var_name: str, default=None):
 OPENSEA_API_KEY = get_env_variable("OPENSEA_API_KEY")
 TEST_WALLET_1 = get_env_variable("TEST_WALLET_1")
 TEST_WALLET_2 = get_env_variable("TEST_WALLET_2")
-
-print(f"OPENSEA_API_KEY = {OPENSEA_API_KEY}")
-print(f"TEST_WALLET_1 = {TEST_WALLET_1}")
-print(f"TEST_WALLET_2 = {TEST_WALLET_2}")
