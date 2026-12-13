@@ -84,3 +84,22 @@ export function orderSelection(selected, walletNFTs, previousItems = []) {
   }
   return ordered;
 }
+
+/**
+ * Where the slide at `index` sits, for the counter: within its collection's block
+ * when it comes from a collection, otherwise within the whole playlist.
+ * Returns { collectionName: string | null, position, total } (position is 1-based).
+ */
+export function slidePosition(playlist, index) {
+  const entry = playlist[index];
+  if (!entry) return { collectionName: null, position: 0, total: playlist.length };
+  if (!entry.collection) return { collectionName: null, position: index + 1, total: playlist.length };
+
+  // Each enabled collection plays as one contiguous block.
+  const sameBlock = (i) => playlist[i]?.collection?.id === entry.collection.id;
+  let start = index;
+  while (sameBlock(start - 1)) start -= 1;
+  let end = index;
+  while (sameBlock(end + 1)) end += 1;
+  return { collectionName: entry.collection.name, position: index - start + 1, total: end - start + 1 };
+}

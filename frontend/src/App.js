@@ -32,6 +32,7 @@ function App() {
   const [collections, setCollections] = useState([]);
   // With no collection enabled, every NFT is shown.
   const playlist = useMemo(() => buildPlaylist(walletNFTs, collections), [walletNFTs, collections]);
+  const collectionsEnabled = collections.some((c) => c.enabled);
 
 
   // Show the header briefly on load so it's clear where the settings are.
@@ -133,6 +134,11 @@ function App() {
           error={nftsError}
           interval={settings.interval}
           background={settings.background}
+          emptyMessage={
+            collectionsEnabled
+              ? "The enabled collections have no NFTs available right now."
+              : undefined
+          }
         />
       </main>
 

@@ -4,12 +4,22 @@ import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 import NFTCard from "./NFTCard";
 import { isDarkColor } from "../utils/color";
+import { slidePosition } from "../utils/playlist";
+
+const DEFAULT_EMPTY_MESSAGE = "No NFTs found. Add a wallet to get started.";
 
 /**
  * Displays a playlist (see utils/playlist.js). Loading is handled by the caller,
  * so the slideshow and the collection editor share the same NFT data.
  */
-function Slideshow({ items = [], loading = false, error = null, interval, background = "#ffffff" }) {
+function Slideshow({
+  items = [],
+  loading = false,
+  error = null,
+  interval,
+  background = "#ffffff",
+  emptyMessage = DEFAULT_EMPTY_MESSAGE,
+}) {
   const dark = isDarkColor(background);
   const [current, setCurrent] = useState(0);
 
@@ -37,8 +47,14 @@ function Slideshow({ items = [], loading = false, error = null, interval, backgr
   const status = loading
     ? "Loading NFTs..."
     : items.length === 0 && !error
-    ? "No NFTs found. Add a wallet to get started."
+    ? emptyMessage
     : null;
+
+  // "Night Series · 2 / 5" within a collection, "2 / 20" otherwise; a lone slide
+  // shows just its collection name (or nothing).
+  const { collectionName, position, total } = slidePosition(items, Math.min(current, items.length - 1));
+  const count = total > 1 ? `${position} / ${total}` : null;
+  const counter = [collectionName, count].filter(Boolean).join(" · ");
 
   return (
     <section
@@ -61,12 +77,14 @@ function Slideshow({ items = [], loading = false, error = null, interval, backgr
               <NFTCard key={`${collection?.id ?? "all"}:${key}:${index}`} nft={nft} dark={dark} />
             ))}
           </Slider>
-          {items.length > 1 && (
+          {counter && (
             <p
-              className={`mt-3 text-center text-sm tabular-nums ${dark ? "text-neutral-300" : "text-neutral-500"}`}
+              className={`mx-auto mt-3 max-w-md truncate text-center text-sm tabular-nums ${
+                dark ? "text-neutral-300" : "text-neutral-500"
+              }`}
               aria-live="polite"
             >
-              {current + 1} / {items.length}
+              {counter}
             </p>
           )}
         </div>

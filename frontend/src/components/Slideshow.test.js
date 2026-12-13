@@ -56,4 +56,35 @@ describe("Slideshow Component", () => {
     render(<Slideshow items={[item("Day Piece")]} interval={3000} background="#e5e5e5" />);
     expect(screen.getByText("Day Piece")).toHaveClass("text-neutral-800");
   });
+
+  test("shows the collection name with the position inside the collection", () => {
+    const night = { id: "n", name: "Night Series" };
+    const day = { id: "d", name: "Day" };
+    render(
+      <Slideshow
+        items={[
+          { ...item("One"), collection: night },
+          { ...item("Two"), collection: night },
+          { ...item("Three"), collection: day },
+        ]}
+        interval={3000}
+      />
+    );
+    expect(screen.getByText("Night Series · 1 / 2")).toBeInTheDocument();
+  });
+
+  test("a collection with a single NFT shows just its name", () => {
+    render(<Slideshow items={[{ ...item("Solo"), collection: { id: "s", name: "Solo Show" } }]} interval={3000} />);
+    expect(screen.getByText("Solo Show")).toBeInTheDocument();
+  });
+
+  test("a single NFT outside collections shows no counter", () => {
+    render(<Slideshow items={[item("Only")]} interval={3000} />);
+    expect(screen.queryByText(/\//)).not.toBeInTheDocument();
+  });
+
+  test("uses a custom empty message", () => {
+    render(<Slideshow items={[]} interval={3000} emptyMessage="Nothing in your collections." />);
+    expect(screen.getByText("Nothing in your collections.")).toBeInTheDocument();
+  });
 });

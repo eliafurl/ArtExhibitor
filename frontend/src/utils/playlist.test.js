@@ -1,4 +1,4 @@
-import { buildPlaylist, indexNFTs, nftKey, orderSelection } from "./playlist";
+import { buildPlaylist, indexNFTs, nftKey, orderSelection, slidePosition } from "./playlist";
 
 const nft = (contract, token, name = `${contract}#${token}`) => ({
   name,
@@ -134,5 +134,27 @@ describe("orderSelection", () => {
       { wallet: "w2", nfts: [A1, B1] },
     ];
     expect(orderSelection(new Set(["0xa:1", "0xb:1"]), shared)).toEqual(["0xa:1", "0xb:1"]);
+  });
+});
+
+describe("slidePosition", () => {
+  test("counts across the whole playlist when no collection is enabled", () => {
+    const playlist = buildPlaylist(walletNFTs);
+    expect(slidePosition(playlist, 2)).toEqual({ collectionName: null, position: 3, total: 4 });
+  });
+
+  test("counts within each collection's block", () => {
+    const playlist = buildPlaylist(walletNFTs, [
+      collection("x", ["0xa:1", "0xa:2"]),
+      collection("y", ["0xb:1", "0xc:7", "0xa:1"]),
+    ]);
+    expect(slidePosition(playlist, 0)).toEqual({ collectionName: "Col x", position: 1, total: 2 });
+    expect(slidePosition(playlist, 1)).toEqual({ collectionName: "Col x", position: 2, total: 2 });
+    expect(slidePosition(playlist, 2)).toEqual({ collectionName: "Col y", position: 1, total: 3 });
+    expect(slidePosition(playlist, 4)).toEqual({ collectionName: "Col y", position: 3, total: 3 });
+  });
+
+  test("handles an index past the end", () => {
+    expect(slidePosition([], 0)).toEqual({ collectionName: null, position: 0, total: 0 });
   });
 });
