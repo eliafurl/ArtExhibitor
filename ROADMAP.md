@@ -1,0 +1,50 @@
+# Roadmap
+
+Planned improvements for Art Exhibitor. Each one is developed on its own branch and merged through its own pull request.
+
+## Planned
+
+### 1. Mobile remote layout
+
+A phone is used as a remote for the Control Panel, not as a display.
+
+- Show the Control Panel full screen, with no slideshow behind it.
+- Keep collection names readable: they're currently cut short ("Co…") by the row's buttons.
+- Show 2–3 tiles per row in the collection editor's NFT picker, instead of one large tile.
+
+### 2. More NFT details on the slideshow
+
+- Show the artist and other details, such as the description and the NFT's collection.
+- Each detail can be switched on or off in the Display tab.
+
+### 3. Image loading: fallback, placeholder and 4K size
+
+Today the slideshow and the collection editor show a broken image when an artwork fails to load.
+
+- Try OpenSea's copy of the image first, then the creator's original file, then a placeholder.
+- Add a 3000 px image size (the largest is 2000 px today) so 4K screens get a sharper image.
+
+### 4. Play animated and video NFTs
+
+Some NFTs have a video version (MP4s of 4–110 MB on OpenSea); today only their still preview is shown.
+
+- Load only the current and next slides, since the files are large.
+- Keep a video slide on screen until its video ends, instead of moving on after the interval.
+- Add an on/off setting in the Display tab, for slow connections.
+- Have the backend pass the video link to the frontend (it's dropped today).
+
+### 5. Bigger artwork on the display
+
+Make the artwork as large as possible while keeping a calm, gallery-like feel. Today:
+
+- the image is capped at 65% of the screen height and 1024 px wide;
+- the title and counter sit below the image and take up space;
+- the slideshow has padding all around.
+
+Ideas: size the image to the space a slimmer caption leaves, let wide artworks use the full width, move the caption or fade it out when idle, and keep a margin around the art. Best designed together with item 2, since more details need room on screen.
+
+## Done
+
+- **Collections, saved setup and editing from other devices** ([#7](https://github.com/eliafurl/ArtExhibitor/pull/7)): collections of NFTs from any wallet, played one after another. Wallets, settings and collections are saved by the backend. Changes made on another device show up within about 15 seconds.
+- **Consistent UI and a floating settings button** ([#8](https://github.com/eliafurl/ArtExhibitor/pull/8)): one style across the app, based on the Collections panel. A small gear button that fades out when idle replaces the header bar.
+- **IPFS "connection refused" errors** ([#4](https://github.com/eliafurl/ArtExhibitor/issues/4)): artwork is now loaded from OpenSea's image servers.
