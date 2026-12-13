@@ -18,8 +18,8 @@ class TestNFTFetcher(unittest.TestCase):
                     "name": "Test NFT",
                     "description": "A test NFT",
                     "image_url": "http://example.com/nft.png",
-                    "asset_contract": {"address": "0x12345"},
-                    "token_id": "123"
+                    "contract": "0x12345",
+                    "identifier": "123"
                 }
             ]
         }

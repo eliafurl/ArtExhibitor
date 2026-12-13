@@ -8,14 +8,20 @@ class NFTMetadata:
 
     @staticmethod
     def from_api_response(data: dict):
+        """Build an NFTMetadata from an OpenSea v2 NFT object.
+
+        v2 exposes the contract as a plain string under "contract" and the token
+        id under "identifier". Fields may be present with a null value, so
+        fall back with `or` rather than relying on dict.get defaults.
+        """
         return NFTMetadata(
-            name=data.get("name", "Unknown"),
-            description=data.get("description", ""),
-            image_url=data.get("image_url", ""),
-            contract_address=data.get("asset_contract", {}).get("address", ""),
-            token_id=data.get("token_id", "")
+            name=data.get("name") or "Unknown",
+            description=data.get("description") or "",
+            image_url=data.get("image_url") or data.get("display_image_url") or "",
+            contract_address=data.get("contract") or "",
+            token_id=str(data.get("identifier") or ""),
         )
-    
+
     def to_dict(self):
         """Convert NFTMetadata object to dictionary for JSON serialization."""
         return {
