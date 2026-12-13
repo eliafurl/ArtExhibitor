@@ -11,15 +11,22 @@ function Slideshow({ wallets, interval }) {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    // Ignore results from a fetch that was superseded by a newer wallet list.
+    let cancelled = false;
+
     const loadNFTs = async () => {
       setLoading(true);
       setError(null);
-      try {
-        const results = await Promise.all(wallets.map(fetchNFTsAPI));
-        const allNFTs = results.flat(); // Merge arrays into one list
-        setNfts(allNFTs);
-      } catch (err) {
+      // allSettled: one failing wallet shouldn't hide the NFTs of the others.
+      const results = await Promise.allSettled(wallets.map(fetchNFTsAPI));
+      if (cancelled) return;
+
+      const failed = wallets.filter((_, i) => results[i].status === "rejected");
+      setNfts(results.flatMap((r) => (r.status === "fulfilled" ? r.value : [])));
+      if (failed.length === wallets.length) {
         setError("Failed to load NFTs. Please try again.");
+      } else if (failed.length > 0) {
+        setError(`Failed to load NFTs for: ${failed.join(", ")}`);
       }
       setLoading(false);
     };
@@ -28,7 +35,13 @@ function Slideshow({ wallets, interval }) {
       loadNFTs();
     } else {
       setNfts([]);
+      setError(null);
+      setLoading(false);
     }
+
+    return () => {
+      cancelled = true;
+    };
   }, [wallets]);
 
   const sliderSettings = {
@@ -50,7 +63,7 @@ function Slideshow({ wallets, interval }) {
       {nfts.length > 0 && (
         <Slider {...sliderSettings}>
           {nfts.map((nft, index) => (
-            <NFTCard key={index} nft={nft} />
+            <NFTCard key={`${nft.contract_address}:${nft.token_id}:${index}`} nft={nft} />
           ))}
         </Slider>
       )}

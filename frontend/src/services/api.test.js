@@ -1,5 +1,5 @@
 import axios from "axios";
-import { fetchNFTsAPI, removeWalletAPI } from "./api";
+import { fetchNFTsAPI, fetchWalletsAPI, removeWalletAPI } from "./api";
 
 // Mock axios
 jest.mock("axios");
@@ -33,5 +33,25 @@ describe("API Service", () => {
 
     await removeWalletAPI("0x123");
     expect(axios.delete).toHaveBeenCalledWith("http://localhost:5001/api/wallets/0x123");
+  });
+
+  test("fetchWalletsAPI makes a GET request and returns data", async () => {
+    axios.get.mockResolvedValueOnce({ data: ["0xabc"] });
+
+    const data = await fetchWalletsAPI();
+    expect(axios.get).toHaveBeenCalledWith("http://localhost:5001/api/wallets");
+    expect(data).toEqual(["0xabc"]);
+  });
+
+  test("fetchWalletsAPI rethrows errors", async () => {
+    axios.get.mockRejectedValueOnce(new Error("Network Error"));
+    await expect(fetchWalletsAPI()).rejects.toThrow("Network Error");
+  });
+
+  test("removeWalletAPI URL-encodes the wallet", async () => {
+    axios.delete.mockResolvedValueOnce({ status: 204 });
+
+    await removeWalletAPI("a/b?c");
+    expect(axios.delete).toHaveBeenCalledWith("http://localhost:5001/api/wallets/a%2Fb%3Fc");
   });
 });

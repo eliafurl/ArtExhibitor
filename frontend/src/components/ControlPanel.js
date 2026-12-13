@@ -2,13 +2,18 @@ import React, { useState } from "react";
 
 function ControlPanel({ onAddWallet, onRemoveWallet, onUpdateSettings, wallets }) {
   const [walletInput, setWalletInput] = useState("");
+  const [walletError, setWalletError] = useState("");
   const [interval, setInterval] = useState(3000);
 
   const handleAddWallet = () => {
-    if (walletInput.trim()) {
-      onAddWallet(walletInput.trim());
-      setWalletInput("");
+    const wallet = walletInput.trim();
+    if (!wallet) return;
+    if (onAddWallet(wallet) === false) {
+      setWalletError("This wallet is already in the list.");
+      return;
     }
+    setWalletError("");
+    setWalletInput("");
   };
 
   const handleRemoveWallet = (wallet) => {
@@ -31,15 +36,19 @@ function ControlPanel({ onAddWallet, onRemoveWallet, onUpdateSettings, wallets }
         <input
           type="text"
           value={walletInput}
-          onChange={(e) => setWalletInput(e.target.value)}
+          onChange={(e) => {
+            setWalletInput(e.target.value);
+            setWalletError("");
+          }}
           placeholder="Enter wallet address"
         />
         <button onClick={handleAddWallet}>Add Wallet</button>
+        {walletError && <p role="alert">{walletError}</p>}
       </div>
       {/* Wallet List */}
       <ul>
-        {wallets.map((wallet, index) => (
-          <li key={index}>
+        {wallets.map((wallet) => (
+          <li key={wallet}>
             {wallet}
             <button onClick={() => handleRemoveWallet(wallet)}>Remove</button>
           </li>

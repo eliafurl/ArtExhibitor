@@ -45,4 +45,18 @@ describe("Slideshow Component", () => {
 
     await waitFor(() => expect(screen.getByText("No NFTs found. Add a wallet to get started.")).toBeInTheDocument());
   });
+
+  test("still shows NFTs from wallets that loaded when another wallet fails", async () => {
+    fetchNFTsAPI.mockImplementation((wallet) =>
+      wallet === "0xBad"
+        ? Promise.reject(new Error("500"))
+        : Promise.resolve([{ name: "Good Art", image_url: "x.png", contract_address: "0x1", token_id: "1" }])
+    );
+
+    render(<Slideshow wallets={["0xGood", "0xBad"]} interval={3000} />);
+
+    await waitFor(() => expect(screen.getAllByText("Good Art").length).toBeGreaterThanOrEqual(1));
+    expect(screen.getByText("Failed to load NFTs for: 0xBad")).toBeInTheDocument();
+    fetchNFTsAPI.mockReset();
+  });
 });
