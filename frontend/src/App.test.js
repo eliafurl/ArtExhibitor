@@ -1,6 +1,6 @@
 import React from "react";
 import { act, render, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import App, { HEADER_INTRO_MS } from "./App";
+import App, { IDLE_MS } from "./App";
 import {
   addWalletAPI,
   createCollectionAPI,
@@ -269,43 +269,71 @@ describe("App Component", () => {
     expect(within(slideshow).queryByText(/Add a wallet/)).not.toBeInTheDocument();
   });
 
-  describe("header auto-hide", () => {
-    const header = () => screen.getByRole("banner");
-    const endIntro = () => act(() => jest.advanceTimersByTime(HEADER_INTRO_MS));
+  describe("settings button", () => {
+    const button = () => screen.getByRole("button", { name: "Open control panel" });
+    const idle = () => act(() => jest.advanceTimersByTime(IDLE_MS));
 
     beforeEach(() => jest.useFakeTimers());
     afterEach(() => jest.useRealTimers());
 
-    test("is visible on load, then auto-hides once wallets are shown", async () => {
+    const renderWithWallet = async () => {
       fetchStateAPI.mockResolvedValue(state(["0xAAA"]));
       render(<App />);
       await waitFor(() => expect(fetchNFTsAPI).toHaveBeenCalled());
+    };
 
-      expect(header()).toHaveAttribute("data-autohide", "false");
-      endIntro();
-      expect(header()).toHaveAttribute("data-autohide", "true");
-      expect(header().className).toContain("hover:opacity-100");
+    test("is visible on load, then fades out when the user is idle", async () => {
+      await renderWithWallet();
+
+      expect(button()).toHaveAttribute("data-visible", "true");
+      idle();
+      expect(button()).toHaveAttribute("data-visible", "false");
+      expect(button().className).toContain("pointer-events-none");
+    });
+
+    test("comes back on mouse movement, touch or key presses", async () => {
+      await renderWithWallet();
+      for (const activity of [
+        () => fireEvent.mouseMove(window),
+        () => fireEvent.pointerDown(window),
+        () => fireEvent.keyDown(window, { key: "Shift" }),
+      ]) {
+        idle();
+        expect(button()).toHaveAttribute("data-visible", "false");
+        act(activity);
+        expect(button()).toHaveAttribute("data-visible", "true");
+      }
+    });
+
+    test("hides the cursor together with the button", async () => {
+      await renderWithWallet();
+      const appRoot = button().parentElement;
+      idle();
+      expect(appRoot).toHaveClass("cursor-none");
+      act(() => fireEvent.mouseMove(window));
+      expect(appRoot).not.toHaveClass("cursor-none");
     });
 
     test("stays visible while there are no wallets", async () => {
       render(<App />);
       await waitFor(() => expect(fetchStateAPI).toHaveBeenCalled());
 
-      endIntro();
-      expect(header()).toHaveAttribute("data-autohide", "false");
+      idle();
+      expect(button()).toHaveAttribute("data-visible", "true");
     });
 
-    test("stays visible while the control panel is open", async () => {
-      fetchStateAPI.mockResolvedValue(state(["0xAAA"]));
-      render(<App />);
-      await waitFor(() => expect(fetchNFTsAPI).toHaveBeenCalled());
-      endIntro();
+    test("S opens the Control Panel, but not while typing", async () => {
+      await renderWithWallet();
+      fireEvent.keyDown(document.body, { key: "s" });
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole("button", { name: "Open control panel" }));
-      expect(header()).toHaveAttribute("data-autohide", "false");
+      // Typing an "s" in the wallet field doesn't reopen or close anything.
+      fireEvent.keyDown(screen.getByLabelText("Wallet address"), { key: "s" });
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
 
       fireEvent.click(screen.getByRole("button", { name: "Close control panel" }));
-      expect(header()).toHaveAttribute("data-autohide", "true");
+      fireEvent.keyDown(document.body, { key: "s", metaKey: true });
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
   });
 });

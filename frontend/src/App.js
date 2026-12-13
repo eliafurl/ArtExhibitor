@@ -5,11 +5,20 @@ import Notice from "./components/Notice";
 import { GearIcon } from "./components/icons";
 import { focusRing } from "./components/ui";
 import { useExhibitorState } from "./hooks/useExhibitorState";
+import { useUserActive } from "./hooks/useUserActive";
 import { useWalletNFTs } from "./hooks/useWalletNFTs";
 import { buildPlaylist } from "./utils/playlist";
 
-// How long the header stays visible after the page loads, before auto-hiding.
-export const HEADER_INTRO_MS = 3000;
+// The settings button fades out after this long without mouse, touch or keyboard
+// activity, leaving only the artwork on screen.
+export const IDLE_MS = 3000;
+// Pressing this key opens the Control Panel.
+export const SETTINGS_KEY = "s";
+
+// True when the key press is meant for a text field or another control.
+const isTyping = (target) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
 function App() {
   // Wallets, display settings and collections, loaded from and saved to the backend.
@@ -29,7 +38,6 @@ function App() {
     deleteCollection,
   } = useExhibitorState();
   const [panelOpen, setPanelOpen] = useState(false);
-  const [intro, setIntro] = useState(true);
   const gearRef = useRef(null);
 
   // NFT data is loaded once here and shared by the slideshow and the Control Panel.
@@ -38,14 +46,21 @@ function App() {
   const playlist = useMemo(() => buildPlaylist(walletNFTs, collections), [walletNFTs, collections]);
   const collectionsEnabled = collections.some((c) => c.enabled);
 
-  // Show the header briefly on load so it's clear where the settings are.
-  useEffect(() => {
-    const timer = setTimeout(() => setIntro(false), HEADER_INTRO_MS);
-    return () => clearTimeout(timer);
-  }, []);
+  const active = useUserActive(IDLE_MS);
+  // Keep the button visible while it's needed; otherwise only while the user is active.
+  const showSettingsButton = active || wallets.length === 0;
 
-  // Keep the header visible while it's needed; otherwise it shows only on hover.
-  const headerPinned = intro || panelOpen || wallets.length === 0;
+  // Keyboard shortcut for the Control Panel.
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.key || "").toLowerCase() !== SETTINGS_KEY || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (panelOpen || isTyping(e.target)) return;
+      e.preventDefault();
+      setPanelOpen(true);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [panelOpen]);
 
   const closePanel = useCallback(() => {
     setPanelOpen(false);
@@ -53,29 +68,28 @@ function App() {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col bg-white">
-      {/* The header overlays the slideshow and fades out when not needed. On devices
-          with a mouse it reappears while hovered (or focused from the keyboard);
-          touch devices can't hover, so there it always stays visible. */}
-      <header
-        data-autohide={!headerPinned}
-        className={`fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between bg-panel/95 px-6 text-white shadow-lg backdrop-blur transition-opacity duration-300 sm:px-12 ${
-          headerPinned ? "opacity-100" : "[@media(hover:hover)]:opacity-0 hover:opacity-100 focus-within:opacity-100"
+    // The cursor hides with the button, so an idle exhibit shows only the artwork.
+    <div className={`flex min-h-screen flex-col bg-white ${showSettingsButton || panelOpen ? "" : "cursor-none"}`}>
+      <h1 className="sr-only">Art Exhibitor</h1>
+
+      {/* A small floating button instead of a header bar. It fades in on any mouse,
+          touch or keyboard activity (or keyboard focus), and out after IDLE_MS. */}
+      <button
+        ref={gearRef}
+        type="button"
+        onClick={() => setPanelOpen(true)}
+        aria-label="Open control panel"
+        aria-haspopup="dialog"
+        aria-expanded={panelOpen}
+        aria-keyshortcuts="S"
+        title="Settings (S)"
+        data-visible={showSettingsButton}
+        className={`fixed right-4 top-4 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-panel/70 text-white/80 shadow-lg ring-1 ring-white/10 backdrop-blur transition duration-300 hover:bg-panel hover:text-white focus-visible:opacity-100 ${focusRing} ${
+          showSettingsButton ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
       >
-        <h1 className="text-xl font-medium">Art Exhibitor</h1>
-        <button
-          ref={gearRef}
-          type="button"
-          onClick={() => setPanelOpen(true)}
-          aria-label="Open control panel"
-          aria-haspopup="dialog"
-          aria-expanded={panelOpen}
-          className={`rounded-full p-1 text-white/70 transition hover:text-white ${focusRing}`}
-        >
-          <GearIcon className="h-7 w-7" />
-        </button>
-      </header>
+        <GearIcon className="h-6 w-6" />
+      </button>
 
       <main className="flex flex-1 flex-col">
         <Slideshow
