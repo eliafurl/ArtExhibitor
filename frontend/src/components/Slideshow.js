@@ -56,7 +56,9 @@ function Slideshow({ wallets, interval }) {
     slidesToScroll: 1,
     autoplay: true,
     autoplaySpeed: interval,
-    pauseOnHover: true,
+    // react-slick pauses on hover by default, and its hover area is the whole
+    // slider row. An exhibit should keep the set pace wherever the mouse rests.
+    pauseOnHover: false,
     afterChange: setCurrent,
   };
 
