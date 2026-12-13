@@ -1,51 +1,54 @@
 import axios from "axios";
-import { fetchNFTsAPI, fetchWalletsAPI, removeWalletAPI } from "./api";
+import {
+  BASE_URL,
+  addWalletAPI,
+  createCollectionAPI,
+  deleteCollectionAPI,
+  errorMessage,
+  fetchNFTsAPI,
+  fetchStateAPI,
+  removeWalletAPI,
+  updateCollectionAPI,
+  updateSettingsAPI,
+} from "./api";
 
-// Mock axios
 jest.mock("axios");
 
-// Mock window.alert
-global.alert = jest.fn();
-
 describe("API Service", () => {
-  test("fetchNFTsAPI makes a GET request and returns data", async () => {
-    const mockData = [
-      { name: "Artwork 1", artist: "Artist 1", image_url: "http://example.com/nft1.png" },
-    ];
+  beforeEach(() => jest.clearAllMocks());
 
+  test("the base URL uses the page's own host on port 5001", () => {
+    // jsdom serves the page from http://localhost.
+    expect(BASE_URL).toBe("http://localhost:5001");
+  });
+
+  test("fetchStateAPI loads the saved setup", async () => {
+    const saved = { wallets: ["0xabc"], settings: { interval: 3000 }, collections: [] };
+    axios.get.mockResolvedValueOnce({ data: saved });
+
+    expect(await fetchStateAPI()).toEqual(saved);
+    expect(axios.get).toHaveBeenCalledWith("http://localhost:5001/api/state");
+  });
+
+  test("fetchNFTsAPI makes a GET request and returns data", async () => {
+    const mockData = [{ name: "Artwork 1", image_url: "http://example.com/nft1.png" }];
     axios.get.mockResolvedValueOnce({ data: mockData });
 
     const data = await fetchNFTsAPI("0x123");
-    expect(axios.get).toHaveBeenCalledWith("http://localhost:5001/api/nfts", {
-      params: { wallet: "0x123" },
-    });
+    expect(axios.get).toHaveBeenCalledWith("http://localhost:5001/api/nfts", { params: { wallet: "0x123" } });
     expect(data).toEqual(mockData);
   });
 
-  test("fetchNFTsAPI handles errors", async () => {
+  test("requests rethrow errors", async () => {
     axios.get.mockRejectedValueOnce(new Error("Network Error"));
-
     await expect(fetchNFTsAPI("0x123")).rejects.toThrow("Network Error");
   });
 
-  test("removeWalletAPI makes a DELETE request", async () => {
-    axios.delete.mockResolvedValueOnce({status: 204});
+  test("addWalletAPI posts the address", async () => {
+    axios.post.mockResolvedValueOnce({ data: { address: "0xabc" } });
 
-    await removeWalletAPI("0x123");
-    expect(axios.delete).toHaveBeenCalledWith("http://localhost:5001/api/wallets/0x123");
-  });
-
-  test("fetchWalletsAPI makes a GET request and returns data", async () => {
-    axios.get.mockResolvedValueOnce({ data: ["0xabc"] });
-
-    const data = await fetchWalletsAPI();
-    expect(axios.get).toHaveBeenCalledWith("http://localhost:5001/api/wallets");
-    expect(data).toEqual(["0xabc"]);
-  });
-
-  test("fetchWalletsAPI rethrows errors", async () => {
-    axios.get.mockRejectedValueOnce(new Error("Network Error"));
-    await expect(fetchWalletsAPI()).rejects.toThrow("Network Error");
+    expect(await addWalletAPI("0xabc")).toEqual({ address: "0xabc" });
+    expect(axios.post).toHaveBeenCalledWith("http://localhost:5001/api/wallets", { address: "0xabc" });
   });
 
   test("removeWalletAPI URL-encodes the wallet", async () => {
@@ -53,5 +56,35 @@ describe("API Service", () => {
 
     await removeWalletAPI("a/b?c");
     expect(axios.delete).toHaveBeenCalledWith("http://localhost:5001/api/wallets/a%2Fb%3Fc");
+  });
+
+  test("updateSettingsAPI patches settings", async () => {
+    axios.patch.mockResolvedValueOnce({ data: { interval: 5000, background: "#ffffff" } });
+
+    expect(await updateSettingsAPI({ interval: 5000 })).toEqual({ interval: 5000, background: "#ffffff" });
+    expect(axios.patch).toHaveBeenCalledWith("http://localhost:5001/api/settings", { interval: 5000 });
+  });
+
+  test("collection requests", async () => {
+    const col = { id: "col-1", name: "Night", enabled: false, items: [] };
+    axios.post.mockResolvedValueOnce({ data: col });
+    axios.patch.mockResolvedValueOnce({ data: { ...col, name: "Day" } });
+    axios.delete.mockResolvedValueOnce({ status: 204 });
+
+    expect(await createCollectionAPI(col)).toEqual(col);
+    expect(axios.post).toHaveBeenCalledWith("http://localhost:5001/api/collections", col);
+
+    expect((await updateCollectionAPI("col-1", { name: "Day" })).name).toBe("Day");
+    expect(axios.patch).toHaveBeenCalledWith("http://localhost:5001/api/collections/col-1", { name: "Day" });
+
+    await deleteCollectionAPI("col-1");
+    expect(axios.delete).toHaveBeenCalledWith("http://localhost:5001/api/collections/col-1");
+  });
+
+  test("errorMessage prefers the backend's message, then a network hint", () => {
+    expect(errorMessage({ response: { data: { error: "interval must be…" } } })).toBe("interval must be…");
+    expect(errorMessage({ request: {}, message: "Network Error" })).toBe("The server can't be reached");
+    expect(errorMessage(new Error("boom"))).toBe("boom");
+    expect(errorMessage(undefined)).toBe("Unknown error");
   });
 });
