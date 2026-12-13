@@ -16,6 +16,7 @@ Welcome to the Art Exhibitor project! This application retrieves and displays NF
   - [**Testing**](#testing)
     - [Backend](#backend)
     - [Frontend](#frontend)
+  - [**Roadmap**](#roadmap)
   - [**Contributing**](#contributing)
 
 ---
@@ -126,6 +127,11 @@ Welcome to the Art Exhibitor project! This application retrieves and displays NF
    cd frontend
    npm test
    ```
+
+---
+
+## **Roadmap**
+Planned improvements are listed in [ROADMAP.md](ROADMAP.md).
 
 ---
 
