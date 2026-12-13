@@ -27,4 +27,11 @@ describe("artworkImage", () => {
   test("passes through values that aren't absolute URLs", () => {
     expect(artworkImage("not a url")).toEqual({ src: "not a url" });
   });
+
+  test("supports smaller renditions for thumbnails", () => {
+    const { src, srcSet, sizes } = artworkImage(CDN, { widths: [256, 512], defaultWidth: 256, sizes: "160px" });
+    expect(src).toBe(`${CDN}?w=256`);
+    expect(srcSet).toBe(`${CDN}?w=256 256w, ${CDN}?w=512 512w`);
+    expect(sizes).toBe("160px");
+  });
 });

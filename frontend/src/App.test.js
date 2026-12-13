@@ -1,15 +1,36 @@
 import React from "react";
-import { act, render, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, render, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import App, { HEADER_INTRO_MS } from "./App";
-import { fetchWalletsAPI, fetchNFTsAPI, removeWalletAPI } from "./services/api";
+import {
+  addWalletAPI,
+  createCollectionAPI,
+  deleteCollectionAPI,
+  fetchNFTsAPI,
+  fetchStateAPI,
+  removeWalletAPI,
+  updateCollectionAPI,
+  updateSettingsAPI,
+} from "./services/api";
 
 jest.mock("./services/api", () => ({
-  fetchWalletsAPI: jest.fn(),
+  errorMessage: jest.requireActual("./services/api").errorMessage,
+  fetchStateAPI: jest.fn(),
   fetchNFTsAPI: jest.fn(),
+  addWalletAPI: jest.fn(),
   removeWalletAPI: jest.fn(),
+  updateSettingsAPI: jest.fn(),
+  createCollectionAPI: jest.fn(),
+  updateCollectionAPI: jest.fn(),
+  deleteCollectionAPI: jest.fn(),
 }));
 
-global.alert = jest.fn();
+// The saved setup as GET /api/state returns it.
+const state = (wallets = [], extra = {}) => ({
+  wallets,
+  settings: { interval: 3000, background: "#ffffff" },
+  collections: [],
+  ...extra,
+});
 
 const openPanel = () => fireEvent.click(screen.getByRole("button", { name: "Open control panel" }));
 
@@ -25,13 +46,18 @@ const removeButtons = () => screen.queryAllByRole("button", { name: /^Remove / }
 describe("App Component", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    fetchWalletsAPI.mockResolvedValue([]);
+    fetchStateAPI.mockResolvedValue(state([]));
     fetchNFTsAPI.mockResolvedValue([]);
     removeWalletAPI.mockResolvedValue({ status: 204 });
+    addWalletAPI.mockImplementation((address) => Promise.resolve({ address }));
+    updateSettingsAPI.mockImplementation((changes) => Promise.resolve({ interval: 3000, background: "#ffffff", ...changes }));
+    createCollectionAPI.mockImplementation((collection) => Promise.resolve(collection));
+    updateCollectionAPI.mockResolvedValue(undefined);
+    deleteCollectionAPI.mockResolvedValue({ status: 204 });
   });
 
   test("loads tracked wallets from the backend on start", async () => {
-    fetchWalletsAPI.mockResolvedValue(["0xAAA", "0xBBB"]);
+    fetchStateAPI.mockResolvedValue(state(["0xAAA", "0xBBB"]));
     render(<App />);
     openPanel();
 
@@ -40,18 +66,18 @@ describe("App Component", () => {
   });
 
   test("starts empty if the backend is unreachable", async () => {
-    fetchWalletsAPI.mockRejectedValue(new Error("Network Error"));
+    fetchStateAPI.mockRejectedValue(new Error("Network Error"));
     render(<App />);
     openPanel();
 
-    await waitFor(() => expect(fetchWalletsAPI).toHaveBeenCalled());
+    await waitFor(() => expect(fetchStateAPI).toHaveBeenCalled());
     expect(removeButtons()).toHaveLength(0);
   });
 
   test("adds and removes wallets via ControlPanel", async () => {
     render(<App />);
     openPanel();
-    await waitFor(() => expect(fetchWalletsAPI).toHaveBeenCalled());
+    await waitFor(() => expect(fetchStateAPI).toHaveBeenCalled());
 
     addWallet("0x123");
     expect(screen.getByText("0x123")).toBeInTheDocument();
@@ -59,13 +85,13 @@ describe("App Component", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove 0x123" }));
     expect(screen.queryByText("0x123")).not.toBeInTheDocument();
     await waitFor(() => expect(removeWalletAPI).toHaveBeenCalledWith("0x123"));
-    expect(global.alert).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Couldn't remove/)).not.toBeInTheDocument();
   });
 
   test("rejects duplicate wallets, ignoring case", async () => {
     render(<App />);
     openPanel();
-    await waitFor(() => expect(fetchWalletsAPI).toHaveBeenCalled());
+    await waitFor(() => expect(fetchStateAPI).toHaveBeenCalled());
 
     addWallet("0xAbC");
     addWallet("0xabc");
@@ -80,18 +106,18 @@ describe("App Component", () => {
     removeWalletAPI.mockRejectedValue({ response: { status: 404 } });
     render(<App />);
     openPanel();
-    await waitFor(() => expect(fetchWalletsAPI).toHaveBeenCalled());
+    await waitFor(() => expect(fetchStateAPI).toHaveBeenCalled());
 
     addWallet("0x123");
     fireEvent.click(screen.getByRole("button", { name: "Remove 0x123" }));
 
     await waitFor(() => expect(removeWalletAPI).toHaveBeenCalled());
     expect(screen.queryByText("0x123")).not.toBeInTheDocument();
-    expect(global.alert).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Couldn't remove/)).not.toBeInTheDocument();
   });
 
   test("restores a wallet at its position when removal fails", async () => {
-    fetchWalletsAPI.mockResolvedValue(["0xA", "0xB", "0xC"]);
+    fetchStateAPI.mockResolvedValue(state(["0xA", "0xB", "0xC"]));
     removeWalletAPI.mockRejectedValue({ response: { status: 500 } });
     render(<App />);
     openPanel();
@@ -99,7 +125,7 @@ describe("App Component", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Remove 0xB" }));
 
-    await waitFor(() => expect(global.alert).toHaveBeenCalled());
+    expect(await screen.findByText(/Couldn't remove 0xB/)).toBeInTheDocument();
     const items = screen.getAllByRole("listitem").map((li) => li.textContent);
     expect(items).toEqual(["0xA", "0xB", "0xC"]);
   });
@@ -107,7 +133,7 @@ describe("App Component", () => {
   test("updates slideshow interval via ControlPanel", async () => {
     render(<App />);
     openPanel();
-    await waitFor(() => expect(fetchWalletsAPI).toHaveBeenCalled());
+    await waitFor(() => expect(fetchStateAPI).toHaveBeenCalled());
 
     fireEvent.click(screen.getByRole("tab", { name: "Display" }));
     const intervalInput = screen.getByLabelText("Interval:");
@@ -123,7 +149,7 @@ describe("App Component", () => {
 
   test("opens and closes the control panel from the header", async () => {
     render(<App />);
-    await waitFor(() => expect(fetchWalletsAPI).toHaveBeenCalled());
+    await waitFor(() => expect(fetchStateAPI).toHaveBeenCalled());
     const gear = screen.getByRole("button", { name: "Open control panel" });
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -138,7 +164,7 @@ describe("App Component", () => {
   test("changes the slideshow background from the Display tab", async () => {
     render(<App />);
     openPanel();
-    await waitFor(() => expect(fetchWalletsAPI).toHaveBeenCalled());
+    await waitFor(() => expect(fetchStateAPI).toHaveBeenCalled());
 
     const slideshow = screen.getByRole("region", { name: "NFT slideshow" });
     expect(slideshow).toHaveStyle({ backgroundColor: "#ffffff" });
@@ -154,6 +180,89 @@ describe("App Component", () => {
     expect(screen.getByRole("radio", { name: "Black" })).toHaveAttribute("aria-checked", "true");
   });
 
+  test("creates a collection, enables it, and the slideshow plays only its NFTs", async () => {
+    const art = (contract, token, name) => ({ name, image_url: `${name}.png`, contract_address: contract, token_id: token });
+    fetchStateAPI.mockResolvedValue(state(["0xW1", "0xW2"]));
+    fetchNFTsAPI.mockImplementation((wallet) =>
+      Promise.resolve(
+        wallet === "0xW1"
+          ? [art("0xa", "1", "Dawn"), art("0xa", "2", "Noon")]
+          : [art("0xb", "1", "Dusk")]
+      )
+    );
+    render(<App />);
+    const slideshow = screen.getByRole("region", { name: "NFT slideshow" });
+    await within(slideshow).findByText("1 / 3");
+
+    openPanel();
+    fireEvent.click(screen.getByRole("tab", { name: "Collections" }));
+    fireEvent.click(screen.getByRole("button", { name: "New collection" }));
+
+    // Pick one NFT from each wallet and name the collection.
+    const editor = screen.getByRole("form", { name: "New collection" });
+    fireEvent.click(within(editor).getByRole("button", { name: "Dusk" }));
+    fireEvent.click(within(editor).getByRole("button", { name: "Dawn" }));
+    fireEvent.change(within(editor).getByLabelText("Name:"), { target: { value: "Twilight" } });
+    fireEvent.click(within(editor).getByRole("button", { name: "Create" }));
+
+    // Back on the list: the new collection is there, disabled, so everything still plays.
+    expect(screen.getByText("Twilight")).toBeInTheDocument();
+    expect(screen.getByText("2 NFTs")).toBeInTheDocument();
+    expect(within(slideshow).getByText("1 / 3")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("switch", { name: "Show Twilight" }));
+    expect(within(slideshow).getByText("Twilight · 1 / 2")).toBeInTheDocument();
+    // Saved in grid order: Dawn (first wallet) before Dusk.
+    // Read the real slides in order; the carousel also renders looping copies (.slick-cloned).
+    const titles = [...slideshow.querySelectorAll(".slick-slide:not(.slick-cloned) h3")].map((h) => h.textContent);
+    expect(titles).toEqual(["Dawn", "Dusk"]);
+
+    // Edit it: drop Dusk.
+    fireEvent.click(screen.getByRole("button", { name: "Choose NFTs for Twilight" }));
+    const edit = screen.getByRole("form", { name: "Edit Twilight" });
+    expect(within(edit).getByRole("button", { name: "Dawn" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(edit).getByRole("button", { name: "Dusk" }));
+    fireEvent.click(within(edit).getByRole("button", { name: "Save" }));
+    expect(screen.getByText("1 NFT")).toBeInTheDocument();
+    // A single NFT: the counter shows just the collection name.
+    expect(within(slideshow).getByText("Twilight")).toBeInTheDocument();
+    expect(within(slideshow).getByText("Dawn")).toBeInTheDocument();
+
+    // Deleting it brings back every NFT.
+    fireEvent.click(screen.getByRole("button", { name: "Delete Twilight" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(within(slideshow).getByText("1 / 3")).toBeInTheDocument();
+  });
+
+  test("explains when the enabled collections have nothing left to show", async () => {
+    const art = (contract, token, name) => ({ name, image_url: `${name}.png`, contract_address: contract, token_id: token });
+    fetchStateAPI.mockResolvedValue(state(["0xW1", "0xW2"]));
+    fetchNFTsAPI.mockImplementation((wallet) =>
+      Promise.resolve(wallet === "0xW1" ? [art("0xa", "1", "Dawn")] : [art("0xb", "1", "Dusk")])
+    );
+    render(<App />);
+    const slideshow = screen.getByRole("region", { name: "NFT slideshow" });
+    await within(slideshow).findByText("1 / 2");
+
+    // A collection holding only the second wallet's NFT, enabled.
+    openPanel();
+    fireEvent.click(screen.getByRole("tab", { name: "Collections" }));
+    fireEvent.click(screen.getByRole("button", { name: "New collection" }));
+    fireEvent.click(screen.getByRole("button", { name: "Dusk" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Show Collection 1" }));
+    expect(within(slideshow).getByText("Collection 1")).toBeInTheDocument();
+
+    // Removing that wallet leaves the collection with nothing available.
+    fireEvent.click(screen.getByRole("tab", { name: "Wallets" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove 0xW2" }));
+
+    expect(
+      await within(slideshow).findByText("The enabled collections have no NFTs available right now.")
+    ).toBeInTheDocument();
+    expect(within(slideshow).queryByText(/Add a wallet/)).not.toBeInTheDocument();
+  });
+
   describe("header auto-hide", () => {
     const header = () => screen.getByRole("banner");
     const endIntro = () => act(() => jest.advanceTimersByTime(HEADER_INTRO_MS));
@@ -162,7 +271,7 @@ describe("App Component", () => {
     afterEach(() => jest.useRealTimers());
 
     test("is visible on load, then auto-hides once wallets are shown", async () => {
-      fetchWalletsAPI.mockResolvedValue(["0xAAA"]);
+      fetchStateAPI.mockResolvedValue(state(["0xAAA"]));
       render(<App />);
       await waitFor(() => expect(fetchNFTsAPI).toHaveBeenCalled());
 
@@ -174,14 +283,14 @@ describe("App Component", () => {
 
     test("stays visible while there are no wallets", async () => {
       render(<App />);
-      await waitFor(() => expect(fetchWalletsAPI).toHaveBeenCalled());
+      await waitFor(() => expect(fetchStateAPI).toHaveBeenCalled());
 
       endIntro();
       expect(header()).toHaveAttribute("data-autohide", "false");
     });
 
     test("stays visible while the control panel is open", async () => {
-      fetchWalletsAPI.mockResolvedValue(["0xAAA"]);
+      fetchStateAPI.mockResolvedValue(state(["0xAAA"]));
       render(<App />);
       await waitFor(() => expect(fetchNFTsAPI).toHaveBeenCalled());
       endIntro();

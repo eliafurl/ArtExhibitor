@@ -1,58 +1,38 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import Slider from "react-slick";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
-import { fetchNFTsAPI } from "../services/api";
 import NFTCard from "./NFTCard";
 import { isDarkColor } from "../utils/color";
+import { slidePosition } from "../utils/playlist";
 
-function Slideshow({ wallets, interval, background = "#ffffff" }) {
+const DEFAULT_EMPTY_MESSAGE = "No NFTs found. Add a wallet to get started.";
+
+/**
+ * Displays a playlist (see utils/playlist.js). Loading is handled by the caller,
+ * so the slideshow and the collection editor share the same NFT data.
+ */
+function Slideshow({
+  items = [],
+  loading = false,
+  error = null,
+  interval,
+  background = "#ffffff",
+  emptyMessage = DEFAULT_EMPTY_MESSAGE,
+}) {
   const dark = isDarkColor(background);
-  const [nfts, setNfts] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
   const [current, setCurrent] = useState(0);
 
+  // A new playlist starts from the first slide.
   useEffect(() => {
-    // Ignore results from a fetch that was superseded by a newer wallet list.
-    let cancelled = false;
-
-    const loadNFTs = async () => {
-      setLoading(true);
-      setError(null);
-      // allSettled: one failing wallet shouldn't hide the NFTs of the others.
-      const results = await Promise.allSettled(wallets.map(fetchNFTsAPI));
-      if (cancelled) return;
-
-      const failed = wallets.filter((_, i) => results[i].status === "rejected");
-      setNfts(results.flatMap((r) => (r.status === "fulfilled" ? r.value : [])));
-      setCurrent(0);
-      if (failed.length === wallets.length) {
-        setError("Failed to load NFTs. Please try again.");
-      } else if (failed.length > 0) {
-        setError(`Failed to load NFTs for: ${failed.join(", ")}`);
-      }
-      setLoading(false);
-    };
-
-    if (wallets.length > 0) {
-      loadNFTs();
-    } else {
-      setNfts([]);
-      setError(null);
-      setLoading(false);
-    }
-
-    return () => {
-      cancelled = true;
-    };
-  }, [wallets]);
+    setCurrent(0);
+  }, [items]);
 
   const sliderSettings = {
     // Dots don't scale to large collections; a counter is shown instead.
     dots: false,
     arrows: false,
-    infinite: nfts.length > 1,
+    infinite: items.length > 1,
     speed: 500,
     slidesToShow: 1,
     slidesToScroll: 1,
@@ -66,9 +46,15 @@ function Slideshow({ wallets, interval, background = "#ffffff" }) {
 
   const status = loading
     ? "Loading NFTs..."
-    : nfts.length === 0 && !error
-    ? "No NFTs found. Add a wallet to get started."
+    : items.length === 0 && !error
+    ? emptyMessage
     : null;
+
+  // "Night Series · 2 / 5" within a collection, "2 / 20" otherwise; a lone slide
+  // shows just its collection name (or nothing).
+  const { collectionName, position, total } = slidePosition(items, Math.min(current, items.length - 1));
+  const count = total > 1 ? `${position} / ${total}` : null;
+  const counter = [collectionName, count].filter(Boolean).join(" · ");
 
   return (
     <section
@@ -84,19 +70,21 @@ function Slideshow({ wallets, interval, background = "#ffffff" }) {
       {status && (
         <p className={`text-center text-lg ${dark ? "text-neutral-300" : "text-neutral-500"}`}>{status}</p>
       )}
-      {!loading && nfts.length > 0 && (
+      {!loading && items.length > 0 && (
         <div className="mx-auto w-full max-w-5xl">
           <Slider {...sliderSettings}>
-            {nfts.map((nft, index) => (
-              <NFTCard key={`${nft.contract_address}:${nft.token_id}:${index}`} nft={nft} dark={dark} />
+            {items.map(({ key, nft, collection }, index) => (
+              <NFTCard key={`${collection?.id ?? "all"}:${key}:${index}`} nft={nft} dark={dark} />
             ))}
           </Slider>
-          {nfts.length > 1 && (
+          {counter && (
             <p
-              className={`mt-3 text-center text-sm tabular-nums ${dark ? "text-neutral-300" : "text-neutral-500"}`}
+              className={`mx-auto mt-3 max-w-md truncate text-center text-sm tabular-nums ${
+                dark ? "text-neutral-300" : "text-neutral-500"
+              }`}
               aria-live="polite"
             >
-              {current + 1} / {nfts.length}
+              {counter}
             </p>
           )}
         </div>

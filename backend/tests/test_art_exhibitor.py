@@ -84,5 +84,27 @@ class TestArtExhibitor(unittest.TestCase):
         self.assertIn("0xTestWallet", self.exhibitor.nft_data)
         self.assertNotIn("0xOther", self.exhibitor.nft_data)
 
+    def test_wallets_are_persisted_and_reloaded(self):
+        from src.storage.store import Store
+        store = Store()
+        first = ArtExhibitor("000", store=store)
+        first.fetcher = self.exhibitor.fetcher
+        first.get_nfts("0xAbC")
+        first.add_wallet("0xDef")
+
+        second = ArtExhibitor("000", store=store)
+        self.assertEqual(second.get_wallets(), ["0xAbC", "0xDef"])
+
+        second.remove_wallet("0xabc")
+        self.assertEqual(store.list_wallets(), ["0xDef"])
+
+    def test_wallets_match_case_insensitively(self):
+        self.exhibitor.get_nfts("0xAbC")
+        self.exhibitor.get_nfts("0xabc")  # same wallet: served from cache
+
+        self.assertEqual(self.exhibitor.get_wallets(), ["0xAbC"])
+        self.exhibitor.fetcher.fetch_nfts.assert_called_once_with("0xAbC")
+        self.assertEqual(self.exhibitor.add_wallet("0XABC".replace("0X", "0x")), "0xAbC")
+
 if __name__ == "__main__":
     unittest.main()

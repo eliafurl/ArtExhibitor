@@ -3,6 +3,9 @@ from unittest.mock import MagicMock, patch
 from src.application.app import app
 from src.models.nft_metadata import NFTMetadata
 
+VALID_WALLET = "0x" + "ab" * 20
+
+
 class TestApp(unittest.TestCase):
     def setUp(self):
         """Set up the Flask test client."""
@@ -24,7 +27,7 @@ class TestApp(unittest.TestCase):
         mock_art_exhibitor.get_nfts.return_value = [mock_nft]
 
         # Perform the test request
-        wallet = "0x123"
+        wallet = VALID_WALLET
         response = self.client.get(f"/api/nfts?wallet={wallet}")
         print(
             f"response: {response.status_code}, {response.json}"
@@ -105,13 +108,21 @@ class TestApp(unittest.TestCase):
         mock_art_exhibitor.get_nfts.side_effect = Exception("Mocked exception")
 
         # Perform the test request
-        wallet = "0x123"
+        wallet = VALID_WALLET
         response = self.client.get(f"/api/nfts?wallet={wallet}")
 
         # Assertions
         self.assertEqual(response.status_code, 500)
         self.assertEqual(response.json, {"error": "Mocked exception"})
         mock_art_exhibitor.get_nfts.assert_called_once_with(wallet)
+
+    @patch("src.application.app._art_exhibitor")
+    def test_get_nfts_rejects_malformed_wallet(self, mock_art_exhibitor):
+        response = self.client.get("/api/nfts?wallet=0x123")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("40 hexadecimal", response.json["error"])
+        mock_art_exhibitor.get_nfts.assert_not_called()
 
     def test_home(self):
         """Test the /api/ endpoint."""

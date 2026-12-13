@@ -2,18 +2,68 @@ import logging
 import os
 from flask import Flask, request, jsonify, Response
 from flask_cors import CORS
+from werkzeug.exceptions import RequestEntityTooLarge
 from src.application.art_exhibitor import ArtExhibitor
+from src.application.validation import (
+    MAX_COLLECTIONS,
+    ValidationError,
+    validate_collection_changes,
+    validate_new_collection,
+    validate_settings,
+    validate_wallet,
+)
+from src.storage.store import Store
 from src.utils.setup_env import OPENSEA_API_KEY
 
 logging.basicConfig(level=logging.INFO)
 
+BACKEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+DEFAULT_DB_PATH = os.path.join(BACKEND_DIR, "data", "art_exhibitor.db")
+
 app = Flask(__name__)
+# Requests are small JSON documents; refuse anything large.
+app.config["MAX_CONTENT_LENGTH"] = 256 * 1024
 
-# Allow requests from http://localhost:3000 (frontend)
-CORS(app, resources={r"/api/*": {"origins": "http://localhost:3000"}})
+# Origins allowed to call the API from a browser, comma-separated. Add the address
+# you open the frontend at from other devices, e.g. http://192.168.1.20:3000
+CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",") if o.strip()]
+CORS(app, resources={r"/api/*": {"origins": CORS_ORIGINS}})
 
-# Initialize ArtExhibitor
-_art_exhibitor = ArtExhibitor(api_key=OPENSEA_API_KEY)
+# Wallets, display settings and collections are stored in SQLite.
+_store = Store(os.getenv("ART_EXHIBITOR_DB", DEFAULT_DB_PATH))
+_art_exhibitor = ArtExhibitor(api_key=OPENSEA_API_KEY, store=_store)
+
+
+@app.errorhandler(ValidationError)
+def handle_validation_error(error: ValidationError):
+    return jsonify({"error": str(error)}), 400
+
+
+@app.errorhandler(RequestEntityTooLarge)
+def handle_too_large(_error):
+    return jsonify({"error": "Request body is too large"}), 413
+
+
+def _json_body():
+    data = request.get_json(silent=True)
+    if data is None:
+        raise ValidationError("Expected a JSON body")
+    return data
+
+
+# ---- state ---------------------------------------------------------------------------
+
+@app.route('/api/state', methods=['GET'])
+def get_state() -> Response:
+    """Everything the frontend needs on load: wallets, display settings and collections."""
+    return jsonify({
+        "wallets": _art_exhibitor.get_wallets(),
+        "settings": _store.get_settings(),
+        "collections": _store.list_collections(),
+    }), 200
+
+
+# ---- wallets and NFTs ----------------------------------------------------------------
 
 @app.route('/api/nfts', methods=['GET'])
 def get_nfts() -> Response:
@@ -25,13 +75,12 @@ def get_nfts() -> Response:
         Response: A JSON response containing the list of NFTs and a 200 OK status code,
                   or an error message with a 400 or 500 status code.
     """
-    # Get the wallet address from query parameters
     wallet = request.args.get('wallet')
     if not wallet:
         return jsonify({"error": "Wallet address is required"}), 400 # Bad request
+    wallet = validate_wallet(wallet)
 
     try:
-        # Use ArtExhibitor to fetch NFTs for the wallet
         nfts = _art_exhibitor.get_nfts(wallet)
         nft_data = [nft.to_dict() for nft in nfts]
 
@@ -50,6 +99,21 @@ def get_wallets() -> Response:
     """
     wallets = _art_exhibitor.get_wallets()
     return jsonify(wallets), 200 # OK
+
+@app.route('/api/wallets', methods=['POST'])
+def add_wallet() -> Response:
+    """Adds a wallet: {"address": "0x…"}. Its NFTs are fetched first, so only
+    wallets OpenSea knows are stored. 201 when added, 200 if already tracked."""
+    body = _json_body()
+    address = validate_wallet(body.get("address") if isinstance(body, dict) else None)
+    if address.lower() in (w.lower() for w in _art_exhibitor.get_wallets()):
+        return jsonify({"address": _art_exhibitor.add_wallet(address)}), 200
+    try:
+        _art_exhibitor.get_nfts(address)
+    except Exception as e:
+        logging.exception("Exception in POST /api/wallets:")
+        return jsonify({"error": f"Couldn't load the NFTs of this wallet: {e}"}), 502
+    return jsonify({"address": _art_exhibitor.add_wallet(address)}), 201
 
 @app.route('/api/wallets/<wallet>', methods=['DELETE'])
 def delete_wallet(wallet) -> Response:
@@ -72,6 +136,52 @@ def delete_wallet(wallet) -> Response:
         logging.exception(f"Exception in /api/wallets/<wallet>:")
         return jsonify({"error": str(e)}), 500
 
+
+# ---- display settings ----------------------------------------------------------------
+
+@app.route('/api/settings', methods=['GET'])
+def get_settings() -> Response:
+    return jsonify(_store.get_settings()), 200
+
+@app.route('/api/settings', methods=['PATCH'])
+def update_settings() -> Response:
+    """Partial update, e.g. {"interval": 5000} or {"background": "#000000"}."""
+    return jsonify(_store.update_settings(validate_settings(_json_body()))), 200
+
+
+# ---- collections ---------------------------------------------------------------------
+
+@app.route('/api/collections', methods=['GET'])
+def list_collections() -> Response:
+    return jsonify(_store.list_collections()), 200
+
+@app.route('/api/collections', methods=['POST'])
+def create_collection() -> Response:
+    """Creates {"id"?, "name", "enabled"?, "items"?}; appended at the end of the list."""
+    collection = validate_new_collection(_json_body())
+    if _store.count_collections() >= MAX_COLLECTIONS:
+        return jsonify({"error": f"At most {MAX_COLLECTIONS} collections are allowed"}), 400
+    try:
+        return jsonify(_store.create_collection(collection)), 201
+    except KeyError:
+        return jsonify({"error": "A collection with this id already exists"}), 409
+
+@app.route('/api/collections/<collection_id>', methods=['PATCH'])
+def update_collection(collection_id) -> Response:
+    """Partial update of name / enabled / items."""
+    current = _store.get_collection(collection_id)
+    if current is None:
+        return jsonify({"error": "Collection not found"}), 404
+    changes = validate_collection_changes(_json_body(), current["items"])
+    return jsonify(_store.update_collection(collection_id, changes)), 200
+
+@app.route('/api/collections/<collection_id>', methods=['DELETE'])
+def delete_collection(collection_id) -> Response:
+    if not _store.delete_collection(collection_id):
+        return jsonify({"error": "Collection not found"}), 404
+    return '', 204
+
+
 @app.route('/api/')
 def home() -> Response:
     """ Home endpoint to check if the ArtExhibitor is running.
@@ -86,4 +196,6 @@ if __name__ == '__main__':
     # is opt-in via FLASK_DEBUG=1 and must never be exposed on a network interface.
     debug = os.getenv("FLASK_DEBUG", "0").lower() in ("1", "true", "yes")
     host = os.getenv("FLASK_HOST", "127.0.0.1")
+    if debug and host not in ("127.0.0.1", "localhost"):
+        raise SystemExit("Refusing to start: FLASK_DEBUG with FLASK_HOST exposed to the network allows remote code execution.")
     app.run(host=host, port=5001, debug=debug)

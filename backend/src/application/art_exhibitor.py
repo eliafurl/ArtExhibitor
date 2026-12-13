@@ -1,26 +1,48 @@
-from typing import List, Dict
+from typing import List, Dict, Optional
 from src.services.nft_fetcher import NFTFetcher
 from src.models.nft_metadata import NFTMetadata
+from src.storage.store import Store
+
 
 class ArtExhibitor:
-    def __init__(self, api_key: str):
-        self.wallets: List[str] = []
+    """Tracks wallets and caches their NFTs.
+
+    Wallets are persisted in `store` (in-memory by default) so they survive
+    restarts; NFT data is cached in memory only and re-fetched when needed.
+    Addresses are matched case-insensitively and kept in their original form.
+    """
+
+    def __init__(self, api_key: str, store: Optional[Store] = None):
+        self.store = store or Store()
+        self.wallets: List[str] = self.store.list_wallets()
         self.nft_data: Dict[str, List[NFTMetadata]] = {}
         self.fetcher = NFTFetcher(api_key)
 
-    def add_wallet(self, address: str):
-        if address not in self.wallets:
-            self.wallets.append(address)
+    def _find(self, address: str) -> Optional[str]:
+        """The tracked spelling of `address`, if it is tracked."""
+        lowered = address.lower()
+        return next((w for w in self.wallets if w.lower() == lowered), None)
+
+    def add_wallet(self, address: str) -> str:
+        """Tracks a wallet (no fetch). Returns the address as tracked."""
+        existing = self._find(address)
+        if existing:
+            return existing
+        self.wallets.append(address)
+        self.store.add_wallet(address)
+        return address
 
     def remove_wallet(self, address: str) -> bool:
-        if address in self.wallets:
-            self.wallets.remove(address)
-            self.nft_data.pop(address, None)
-            return True
-        return False
+        existing = self._find(address)
+        if not existing:
+            return False
+        self.wallets.remove(existing)
+        self.nft_data.pop(existing, None)
+        self.store.remove_wallet(existing)
+        return True
 
     def get_wallets(self) -> List[str]:
-        return self.wallets
+        return list(self.wallets)
 
     def refresh_wallet(self, address: str):
         """Re-fetch and cache the NFTs for a single tracked wallet."""
@@ -37,8 +59,9 @@ class ArtExhibitor:
         The wallet is tracked only once its fetch succeeds, so a failed lookup
         doesn't leave an empty wallet behind.
         """
-        if address not in self.nft_data:
-            nfts = self.fetcher.fetch_nfts(address)
-            self.add_wallet(address)
-            self.nft_data[address] = nfts
-        return self.nft_data[address]
+        wallet = self._find(address) or address
+        if wallet not in self.nft_data:
+            nfts = self.fetcher.fetch_nfts(wallet)
+            wallet = self.add_wallet(wallet)
+            self.nft_data[wallet] = nfts
+        return self.nft_data[wallet]

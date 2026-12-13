@@ -1,6 +1,13 @@
 import axios from "axios";
 
-const BASE_URL = "http://localhost:5001";
+/**
+ * The backend runs on port 5001 of the same machine that serves the page. Using the
+ * page's own host (rather than "localhost") lets a phone that opened
+ * http://<computer-ip>:3000 reach http://<computer-ip>:5001.
+ * Set REACT_APP_API_URL to point somewhere else.
+ */
+export const BASE_URL =
+  process.env.REACT_APP_API_URL || `${window.location.protocol}//${window.location.hostname}:5001`;
 
 const logError = (label, error) => {
   if (error.response) {
@@ -12,33 +19,56 @@ const logError = (label, error) => {
   }
 };
 
-export const fetchNFTsAPI = async (wallet) => {
-  try {
-    const response = await axios.get(`${BASE_URL}/api/nfts`, {
-      params: { wallet },
-    });
-    return response.data;
-  } catch (error) {
-    logError("Error fetching NFTs", error);
-    throw error;
-  }
-};
+/** A readable message for a failed request: the backend's error, or a network hint. */
+export const errorMessage = (error) =>
+  error?.response?.data?.error ||
+  (error?.request && !error?.response ? "The server can't be reached" : error?.message) ||
+  "Unknown error";
 
-export const fetchWalletsAPI = async () => {
-  try {
-    const response = await axios.get(`${BASE_URL}/api/wallets`);
-    return response.data;
-  } catch (error) {
-    logError("Error fetching wallets", error);
+// Wraps a request so failures are logged once and rethrown for the caller to handle.
+const request = (label, fn) =>
+  fn().catch((error) => {
+    logError(label, error);
     throw error;
-  }
-};
+  });
 
-export const removeWalletAPI = async (wallet) => {
-  try {
-    return await axios.delete(`${BASE_URL}/api/wallets/${encodeURIComponent(wallet)}`);
-  } catch (error) {
-    logError("Error removing wallet", error);
-    throw error;
-  }
-};
+// ---- state -----------------------------------------------------------------------
+
+/** { wallets, settings, collections } saved on the backend. */
+export const fetchStateAPI = () =>
+  request("Error loading saved setup", () => axios.get(`${BASE_URL}/api/state`)).then((r) => r.data);
+
+// ---- wallets and NFTs ------------------------------------------------------------
+
+export const fetchNFTsAPI = (wallet) =>
+  request("Error fetching NFTs", () => axios.get(`${BASE_URL}/api/nfts`, { params: { wallet } })).then(
+    (r) => r.data
+  );
+
+/** Adds a wallet; resolves to { address } as the backend tracks it. */
+export const addWalletAPI = (address) =>
+  request("Error adding wallet", () => axios.post(`${BASE_URL}/api/wallets`, { address })).then((r) => r.data);
+
+export const removeWalletAPI = (wallet) =>
+  request("Error removing wallet", () => axios.delete(`${BASE_URL}/api/wallets/${encodeURIComponent(wallet)}`));
+
+// ---- display settings ------------------------------------------------------------
+
+/** Saves some settings; resolves to all saved settings. */
+export const updateSettingsAPI = (changes) =>
+  request("Error saving settings", () => axios.patch(`${BASE_URL}/api/settings`, changes)).then((r) => r.data);
+
+// ---- collections -----------------------------------------------------------------
+
+export const createCollectionAPI = (collection) =>
+  request("Error creating collection", () => axios.post(`${BASE_URL}/api/collections`, collection)).then(
+    (r) => r.data
+  );
+
+export const updateCollectionAPI = (id, changes) =>
+  request("Error saving collection", () =>
+    axios.patch(`${BASE_URL}/api/collections/${encodeURIComponent(id)}`, changes)
+  ).then((r) => r.data);
+
+export const deleteCollectionAPI = (id) =>
+  request("Error deleting collection", () => axios.delete(`${BASE_URL}/api/collections/${encodeURIComponent(id)}`));
