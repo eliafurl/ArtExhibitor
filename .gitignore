@@ -76,3 +76,6 @@ frontend/.env
 frontend/.parcel-cache/
 frontend/.next/
 frontend/.nuxt/
+
+# Backend database (wallets, settings, collections)
+backend/data/

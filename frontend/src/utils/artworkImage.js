@@ -4,6 +4,8 @@
 const OPENSEA_CDN_HOST = "i2c.seadn.io";
 const WIDTHS = [640, 1000, 1500, 2000];
 const DEFAULT_WIDTH = 1000;
+// The slideshow is at most 64rem (1024px) wide.
+const DEFAULT_SIZES = "(max-width: 1024px) 100vw, 1024px";
 
 const withWidth = (url, width) => {
   const sized = new URL(url.href);
@@ -14,8 +16,14 @@ const withWidth = (url, width) => {
 /**
  * Returns <img> attributes that show the full, uncropped artwork.
  * URLs from other hosts are returned unchanged.
+ *
+ * Options let smaller renditions (e.g. thumbnails) request smaller files:
+ *   { widths: [256, 512], defaultWidth: 256, sizes: "160px" }
  */
-export function artworkImage(imageUrl) {
+export function artworkImage(
+  imageUrl,
+  { widths = WIDTHS, defaultWidth = DEFAULT_WIDTH, sizes = DEFAULT_SIZES } = {}
+) {
   let url;
   try {
     url = new URL(imageUrl);
@@ -26,9 +34,8 @@ export function artworkImage(imageUrl) {
     return { src: imageUrl };
   }
   return {
-    src: withWidth(url, DEFAULT_WIDTH),
-    srcSet: WIDTHS.map((w) => `${withWidth(url, w)} ${w}w`).join(", "),
-    // The slideshow is at most 64rem (1024px) wide.
-    sizes: "(max-width: 1024px) 100vw, 1024px",
+    src: withWidth(url, defaultWidth),
+    srcSet: widths.map((w) => `${withWidth(url, w)} ${w}w`).join(", "),
+    sizes,
   };
 }

@@ -99,7 +99,11 @@ Welcome to the Art Exhibitor project! This application retrieves and displays NF
      npm start
      ```
 
-3. Interact with the application via the browser.
+3. Interact with the application via the browser. Wallets, display settings and collections are saved by the backend, so they're still there after a reload or restart.
+
+   The frontend calls the backend on port `5001` of the same host it was opened from. To use another address, start it with `REACT_APP_API_URL=http://<host>:<port> npm start`.
+
+4. **Editing from a phone** (optional): the Control Panel can be used from any device on your network. Start the backend with `FLASK_HOST=0.0.0.0` and add the address you'll open on the phone to `CORS_ORIGINS` (see [backend/README.md](backend/README.md#editing-from-other-devices-eg-a-phone)), then open `http://<this-computer's-IP>:3000` on the phone. There's no login: anyone on the network can change the setup.
 
 ---
 
