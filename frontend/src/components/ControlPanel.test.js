@@ -164,4 +164,74 @@ describe("ControlPanel Component", () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
+
+  describe("collection editor", () => {
+    const walletNFTs = [
+      { wallet: "0xW1", nfts: [{ name: "Dawn", image_url: "d.png", contract_address: "0xa", token_id: "1" }], failed: false },
+    ];
+    const openEditor = () => {
+      fireEvent.click(screen.getByRole("tab", { name: "Collections" }));
+      fireEvent.click(screen.getByRole("button", { name: "New collection" }));
+    };
+
+    test("New collection opens the editor with a default name, replacing the tabs", () => {
+      renderPanel({ walletNFTs });
+      openEditor();
+
+      expect(screen.getByRole("form", { name: "New collection" })).toBeInTheDocument();
+      expect(screen.getByLabelText("Name:")).toHaveValue("Collection 1");
+      expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    });
+
+    test("Escape leaves the editor without closing the panel", () => {
+      const { onClose } = renderPanel({ walletNFTs });
+      openEditor();
+
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.queryByRole("form")).not.toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Collections" })).toHaveAttribute("aria-selected", "true");
+
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    test("a click outside the panel doesn't discard the editor", () => {
+      const { onClose } = renderPanel({ walletNFTs });
+      openEditor();
+
+      fireEvent.mouseDown(screen.getByRole("dialog").parentElement);
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByRole("form")).toBeInTheDocument();
+    });
+
+    test("Create passes the name and selected items", () => {
+      const onCreateCollection = jest.fn();
+      renderPanel({ walletNFTs, onCreateCollection });
+      openEditor();
+
+      fireEvent.click(screen.getByRole("button", { name: "Dawn" }));
+      fireEvent.click(screen.getByRole("button", { name: "Create" }));
+
+      expect(onCreateCollection).toHaveBeenCalledWith({ name: "Collection 1", items: ["0xa:1"] });
+      expect(screen.queryByRole("form")).not.toBeInTheDocument();
+    });
+
+    test("editing an existing collection saves through onUpdateCollection", () => {
+      const onUpdateCollection = jest.fn();
+      renderPanel({
+        walletNFTs,
+        onUpdateCollection,
+        collections: [{ id: "c1", name: "Morning", enabled: true, items: ["0xa:1"] }],
+      });
+      fireEvent.click(screen.getByRole("tab", { name: "Collections" }));
+      fireEvent.click(screen.getByRole("button", { name: "Choose NFTs for Morning" }));
+
+      expect(screen.getByText("Choose the NFTs in “Morning”")).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText("Name:"), { target: { value: "Early" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      expect(onUpdateCollection).toHaveBeenCalledWith("c1", { name: "Early", items: ["0xa:1"] });
+    });
+  });
 });

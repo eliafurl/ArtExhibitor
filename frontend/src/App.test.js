@@ -1,5 +1,5 @@
 import React from "react";
-import { act, render, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, render, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import App, { HEADER_INTRO_MS } from "./App";
 import { fetchWalletsAPI, fetchNFTsAPI, removeWalletAPI } from "./services/api";
 
@@ -154,31 +154,57 @@ describe("App Component", () => {
     expect(screen.getByRole("radio", { name: "Black" })).toHaveAttribute("aria-checked", "true");
   });
 
-  test("creates, renames and deletes a collection from the Control Panel", async () => {
+  test("creates a collection, enables it, and the slideshow plays only its NFTs", async () => {
+    const art = (contract, token, name) => ({ name, image_url: `${name}.png`, contract_address: contract, token_id: token });
+    fetchWalletsAPI.mockResolvedValue(["0xW1", "0xW2"]);
+    fetchNFTsAPI.mockImplementation((wallet) =>
+      Promise.resolve(
+        wallet === "0xW1"
+          ? [art("0xa", "1", "Dawn"), art("0xa", "2", "Noon")]
+          : [art("0xb", "1", "Dusk")]
+      )
+    );
     render(<App />);
+    const slideshow = screen.getByRole("region", { name: "NFT slideshow" });
+    await within(slideshow).findByText("1 / 3");
+
     openPanel();
-    await waitFor(() => expect(fetchWalletsAPI).toHaveBeenCalled());
     fireEvent.click(screen.getByRole("tab", { name: "Collections" }));
-
     fireEvent.click(screen.getByRole("button", { name: "New collection" }));
-    const input = screen.getByRole("textbox", { name: "Collection name" });
-    expect(input).toHaveValue("Collection 1");
-    fireEvent.change(input, { target: { value: "Night Series" } });
-    fireEvent.keyDown(input, { key: "Enter" });
 
-    expect(screen.getByText("Night Series")).toBeInTheDocument();
-    expect(screen.getByText("0 NFTs")).toBeInTheDocument();
-    expect(screen.getByRole("switch", { name: "Show Night Series" })).toBeDisabled();
+    // Pick one NFT from each wallet and name the collection.
+    const editor = screen.getByRole("form", { name: "New collection" });
+    fireEvent.click(within(editor).getByRole("button", { name: "Dusk" }));
+    fireEvent.click(within(editor).getByRole("button", { name: "Dawn" }));
+    fireEvent.change(within(editor).getByLabelText("Name:"), { target: { value: "Twilight" } });
+    fireEvent.click(within(editor).getByRole("button", { name: "Create" }));
 
-    // The second one gets the next free default name.
-    fireEvent.click(screen.getByRole("button", { name: "New collection" }));
-    fireEvent.keyDown(screen.getByRole("textbox", { name: "Collection name" }), { key: "Enter" });
-    expect(screen.getByText("Collection 1")).toBeInTheDocument();
+    // Back on the list: the new collection is there, disabled, so everything still plays.
+    expect(screen.getByText("Twilight")).toBeInTheDocument();
+    expect(screen.getByText("2 NFTs")).toBeInTheDocument();
+    expect(within(slideshow).getByText("1 / 3")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Delete Night Series" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Show Twilight" }));
+    expect(within(slideshow).getByText("1 / 2")).toBeInTheDocument();
+    // Saved in grid order: Dawn (first wallet) before Dusk.
+    // Read the real slides in order; the carousel also renders looping copies (.slick-cloned).
+    const titles = [...slideshow.querySelectorAll(".slick-slide:not(.slick-cloned) h3")].map((h) => h.textContent);
+    expect(titles).toEqual(["Dawn", "Dusk"]);
+
+    // Edit it: drop Dusk.
+    fireEvent.click(screen.getByRole("button", { name: "Choose NFTs for Twilight" }));
+    const edit = screen.getByRole("form", { name: "Edit Twilight" });
+    expect(within(edit).getByRole("button", { name: "Dawn" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(edit).getByRole("button", { name: "Dusk" }));
+    fireEvent.click(within(edit).getByRole("button", { name: "Save" }));
+    expect(screen.getByText("1 NFT")).toBeInTheDocument();
+    expect(within(slideshow).queryByText(/\d+ \/ \d+/)).not.toBeInTheDocument(); // single NFT: no counter
+    expect(within(slideshow).getByText("Dawn")).toBeInTheDocument();
+
+    // Deleting it brings back every NFT.
+    fireEvent.click(screen.getByRole("button", { name: "Delete Twilight" }));
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-    expect(screen.queryByText("Night Series")).not.toBeInTheDocument();
-    expect(screen.getByText("Collection 1")).toBeInTheDocument();
+    expect(within(slideshow).getByText("1 / 3")).toBeInTheDocument();
   });
 
   describe("header auto-hide", () => {

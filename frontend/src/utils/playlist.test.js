@@ -1,4 +1,4 @@
-import { buildPlaylist, indexNFTs, nftKey } from "./playlist";
+import { buildPlaylist, indexNFTs, nftKey, orderSelection } from "./playlist";
 
 const nft = (contract, token, name = `${contract}#${token}`) => ({
   name,
@@ -106,5 +106,33 @@ describe("buildPlaylist", () => {
   test("handles no wallets", () => {
     expect(buildPlaylist([])).toEqual([]);
     expect(buildPlaylist([], [collection("x", ["0xa:1"])])).toEqual([]);
+  });
+});
+
+describe("orderSelection", () => {
+  test("orders selected NFTs as they appear in the grid", () => {
+    const selected = new Set(["0xc:7", "0xa:1"]);
+    expect(orderSelection(selected, walletNFTs)).toEqual(["0xa:1", "0xc:7"]);
+  });
+
+  test("keeps selected keys that are currently unavailable, after the available ones", () => {
+    const selected = new Set(["0xgone:2", "0xb:1", "0xgone:1"]);
+    expect(orderSelection(selected, walletNFTs, ["0xgone:1", "0xb:1", "0xgone:2"])).toEqual([
+      "0xb:1",
+      "0xgone:1",
+      "0xgone:2",
+    ]);
+  });
+
+  test("drops previous items that were deselected", () => {
+    expect(orderSelection(new Set(["0xa:1"]), walletNFTs, ["0xgone:1", "0xa:1"])).toEqual(["0xa:1"]);
+  });
+
+  test("lists an NFT owned by two wallets once", () => {
+    const shared = [
+      { wallet: "w1", nfts: [A1] },
+      { wallet: "w2", nfts: [A1, B1] },
+    ];
+    expect(orderSelection(new Set(["0xa:1", "0xb:1"]), shared)).toEqual(["0xa:1", "0xb:1"]);
   });
 });

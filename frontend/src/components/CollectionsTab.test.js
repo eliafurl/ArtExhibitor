@@ -6,7 +6,8 @@ const col = (id, extra = {}) => ({ id, name: `Col ${id}`, enabled: false, items:
 
 const renderTab = (collections = [], overrides = {}) => {
   const handlers = {
-    onCreate: jest.fn(() => "new-id"),
+    onNew: jest.fn(),
+    onEdit: jest.fn(),
     onRename: jest.fn(),
     onToggle: jest.fn(),
     onDelete: jest.fn(),
@@ -33,18 +34,14 @@ describe("CollectionsTab", () => {
     expect(screen.getByRole("switch", { name: "Show Col a" })).toHaveAttribute("aria-checked", "true");
   });
 
-  test("creates a collection and starts renaming it", () => {
-    const collections = [];
-    const { onCreate, rerender, ...h } = renderTab(collections);
+  test("New collection and the grid button open the editor", () => {
+    const { onNew, onEdit } = renderTab([col("a")]);
 
     fireEvent.click(screen.getByRole("button", { name: "New collection" }));
-    expect(onCreate).toHaveBeenCalled();
+    expect(onNew).toHaveBeenCalled();
 
-    // The parent adds the new collection; the tab then shows its name field.
-    rerender(<CollectionsTab collections={[col("new-id", { name: "Collection 1", items: [] })]} onCreate={onCreate} {...h} />);
-    const input = screen.getByRole("textbox", { name: "Collection name" });
-    expect(input).toHaveValue("Collection 1");
-    expect(input).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "Choose NFTs for Col a" }));
+    expect(onEdit).toHaveBeenCalledWith("a");
   });
 
   test("renames with Enter", () => {

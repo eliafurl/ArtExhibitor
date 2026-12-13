@@ -10,6 +10,7 @@ import {
   deleteCollection,
   renameCollection,
   setCollectionEnabled,
+  updateCollection,
 } from "./utils/collections";
 
 // How long the header stays visible after the page loads, before auto-hiding.
@@ -32,12 +33,6 @@ function App() {
   // With no collection enabled, every NFT is shown.
   const playlist = useMemo(() => buildPlaylist(walletNFTs, collections), [walletNFTs, collections]);
 
-  // Returns the new collection's id so the panel can start renaming it.
-  const addCollection = () => {
-    const [next, created] = createCollection(collections);
-    setCollections(next);
-    return created.id;
-  };
 
   // Show the header briefly on load so it's clear where the settings are.
   useEffect(() => {
@@ -151,7 +146,10 @@ function App() {
           interval={settings.interval}
           background={settings.background}
           collections={collections}
-          onCreateCollection={addCollection}
+          walletNFTs={walletNFTs}
+          nftsLoading={nftsLoading}
+          onCreateCollection={(data) => setCollections((prev) => createCollection(prev, data)[0])}
+          onUpdateCollection={(id, data) => setCollections((prev) => updateCollection(prev, id, data))}
           onRenameCollection={(id, name) => setCollections((prev) => renameCollection(prev, id, name))}
           onToggleCollection={(id, enabled) => setCollections((prev) => setCollectionEnabled(prev, id, enabled))}
           onDeleteCollection={(id) => setCollections((prev) => deleteCollection(prev, id))}

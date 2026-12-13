@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { CloseIcon } from "./icons";
 import CollectionsTab from "./CollectionsTab";
+import CollectionEditor from "./CollectionEditor";
+import { nextCollectionName } from "../utils/collections";
 
 export const MIN_INTERVAL_SECONDS = 1;
 
@@ -26,30 +28,43 @@ function ControlPanel({
   interval,
   background,
   collections = [],
+  walletNFTs = [],
+  nftsLoading = false,
   onCreateCollection,
+  onUpdateCollection,
   onRenameCollection,
   onToggleCollection,
   onDeleteCollection,
 }) {
   const [tab, setTab] = useState("wallets");
+  // The collection being edited: { id } for an existing one, { id: null } for a new one.
+  const [editing, setEditing] = useState(null);
   const dialogRef = useRef(null);
 
-  // Focus the dialog when it opens and close it with Escape.
   useEffect(() => {
     dialogRef.current?.focus();
+  }, []);
+
+  // Escape leaves the collection editor first, then closes the panel.
+  useEffect(() => {
     const onKeyDown = (e) => {
-      if (e.key === "Escape") onClose?.();
+      if (e.key !== "Escape") return;
+      if (editing) setEditing(null);
+      else onClose?.();
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  }, [editing, onClose]);
+
+  const editedCollection = editing?.id ? collections.find((c) => c.id === editing.id) : null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center px-6 pt-[22vh]"
-      // Clicking the empty area around the panel closes it.
+      className={`fixed inset-0 z-50 flex items-start justify-center px-6 ${editing ? "pt-[5vh]" : "pt-[22vh]"}`}
+      // Clicking the empty area around the panel closes it, except while editing a
+      // collection, where a stray click would throw away the selection.
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose?.();
+        if (e.target === e.currentTarget && !editing) onClose?.();
       }}
     >
       <div
@@ -58,7 +73,9 @@ function ControlPanel({
         aria-modal="true"
         aria-labelledby="control-panel-title"
         tabIndex={-1}
-        className="relative w-full max-w-2xl rounded-[2rem] bg-panel px-6 pb-9 pt-7 text-white shadow-2xl outline-none sm:px-14"
+        className={`relative flex w-full flex-col rounded-[2rem] bg-panel px-6 pt-7 text-white shadow-2xl outline-none ${
+          editing ? "max-h-[90vh] max-w-6xl pb-7 sm:px-10" : "max-w-2xl pb-9 sm:px-14"
+        }`}
       >
         <button
           type="button"
@@ -73,42 +90,67 @@ function ControlPanel({
           Control Panel
         </h2>
 
-        <div role="tablist" aria-label="Control panel sections" className="mt-6 flex justify-center gap-8">
-          {TABS.map(({ id, label }) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              id={`tab-${id}`}
-              aria-selected={tab === id}
-              aria-controls={`panel-${id}`}
-              onClick={() => setTab(id)}
-              className={`text-lg font-medium underline-offset-4 transition hover:text-white ${
-                tab === id ? "text-white underline decoration-2" : "text-white/90"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="mt-8">
-          {tab === "wallets" && (
-            <WalletsTab wallets={wallets} onAddWallet={onAddWallet} onRemoveWallet={onRemoveWallet} />
-          )}
-          {tab === "display" && (
-            <DisplayTab interval={interval} background={background} onUpdateSettings={onUpdateSettings} />
-          )}
-          {tab === "collections" && (
-            <CollectionsTab
-              collections={collections}
-              onCreate={onCreateCollection}
-              onRename={onRenameCollection}
-              onToggle={onToggleCollection}
-              onDelete={onDeleteCollection}
+        {editing ? (
+          <>
+            <p className="mb-5 mt-1 text-center text-white/70">
+              {editedCollection ? `Choose the NFTs in “${editedCollection.name}”` : "New collection"}
+            </p>
+            <CollectionEditor
+              key={editing.id ?? "new"}
+              isNew={!editedCollection}
+              initialName={editedCollection ? editedCollection.name : nextCollectionName(collections)}
+              initialItems={editedCollection ? editedCollection.items : []}
+              walletNFTs={walletNFTs}
+              loading={nftsLoading}
+              onCancel={() => setEditing(null)}
+              onSave={(data) => {
+                if (editedCollection) onUpdateCollection(editedCollection.id, data);
+                else onCreateCollection(data);
+                setEditing(null);
+              }}
             />
-          )}
-        </div>
+          </>
+        ) : (
+          <>
+            <div role="tablist" aria-label="Control panel sections" className="mt-6 flex justify-center gap-8">
+              {TABS.map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  id={`tab-${id}`}
+                  aria-selected={tab === id}
+                  aria-controls={`panel-${id}`}
+                  onClick={() => setTab(id)}
+                  className={`text-lg font-medium underline-offset-4 transition hover:text-white ${
+                    tab === id ? "text-white underline decoration-2" : "text-white/90"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="mt-8">
+              {tab === "wallets" && (
+                <WalletsTab wallets={wallets} onAddWallet={onAddWallet} onRemoveWallet={onRemoveWallet} />
+              )}
+              {tab === "display" && (
+                <DisplayTab interval={interval} background={background} onUpdateSettings={onUpdateSettings} />
+              )}
+              {tab === "collections" && (
+                <CollectionsTab
+                  collections={collections}
+                  onNew={() => setEditing({ id: null })}
+                  onEdit={(id) => setEditing({ id })}
+                  onRename={onRenameCollection}
+                  onToggle={onToggleCollection}
+                  onDelete={onDeleteCollection}
+                />
+              )}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

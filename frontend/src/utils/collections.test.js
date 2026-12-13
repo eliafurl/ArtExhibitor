@@ -6,6 +6,7 @@ import {
   normalizeName,
   renameCollection,
   setCollectionEnabled,
+  updateCollection,
 } from "./collections";
 
 const col = (id, extra = {}) => ({ id, name: `Name ${id}`, enabled: false, items: ["0xa:1"], ...extra });
@@ -68,6 +69,21 @@ describe("setCollectionEnabled", () => {
   test("won't enable an empty collection", () => {
     const next = setCollectionEnabled([col("a", { items: [] })], "a", true);
     expect(next[0].enabled).toBe(false);
+  });
+});
+
+describe("updateCollection", () => {
+  test("replaces name and items, keeping the enabled state", () => {
+    const next = updateCollection([col("a", { enabled: true })], "a", { name: "New", items: ["0xb:1", "0xb:1"] });
+    expect(next[0]).toMatchObject({ name: "New", items: ["0xb:1"], enabled: true });
+  });
+
+  test("keeps the old name when the new one is blank", () => {
+    expect(updateCollection([col("a")], "a", { name: " ", items: ["0xa:1"] })[0].name).toBe("Name a");
+  });
+
+  test("disables a collection left without items", () => {
+    expect(updateCollection([col("a", { enabled: true })], "a", { name: "x", items: [] })[0].enabled).toBe(false);
   });
 });
 

@@ -1,24 +1,18 @@
 import React, { useRef, useState } from "react";
-import { PencilIcon, PlusIcon, TrashIcon } from "./icons";
+import { GridIcon, PencilIcon, PlusIcon, TrashIcon } from "./icons";
 import { MAX_NAME_LENGTH } from "../utils/collections";
 
 const focusRing =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
 /**
- * Lists collections: enable/disable, rename inline, delete (with confirmation),
- * and create new ones. Selecting NFTs for a collection comes with the editor.
+ * Lists collections: enable/disable, rename inline, delete (with confirmation).
+ * Creating a collection and choosing its NFTs happen in the editor (onNew / onEdit).
  */
-function CollectionsTab({ collections, onCreate, onRename, onToggle, onDelete }) {
+function CollectionsTab({ collections, onNew, onEdit, onRename, onToggle, onDelete }) {
   const [editingId, setEditingId] = useState(null);
   const [confirmingId, setConfirmingId] = useState(null);
   const enabledCount = collections.filter((c) => c.enabled).length;
-
-  const handleCreate = () => {
-    const id = onCreate();
-    setConfirmingId(null);
-    if (id) setEditingId(id); // Let the user name it right away
-  };
 
   return (
     <div className="flex flex-col items-center">
@@ -52,6 +46,7 @@ function CollectionsTab({ collections, onCreate, onRename, onToggle, onDelete })
                   setEditingId(null);
                 }}
                 onToggle={(enabled) => onToggle(collection.id, enabled)}
+                onEdit={() => onEdit(collection.id)}
                 onDelete={() => setConfirmingId(collection.id)}
               />
             )
@@ -63,7 +58,7 @@ function CollectionsTab({ collections, onCreate, onRename, onToggle, onDelete })
 
       <button
         type="button"
-        onClick={handleCreate}
+        onClick={onNew}
         className={`mt-6 flex items-center gap-2 rounded-full border-2 border-chrome px-5 py-1 text-lg text-chrome transition hover:bg-chrome hover:text-panel ${focusRing}`}
       >
         <PlusIcon className="h-5 w-5" />
@@ -73,7 +68,7 @@ function CollectionsTab({ collections, onCreate, onRename, onToggle, onDelete })
   );
 }
 
-function CollectionRow({ collection, editing, onStartEditing, onFinishEditing, onToggle, onDelete }) {
+function CollectionRow({ collection, editing, onStartEditing, onFinishEditing, onToggle, onEdit, onDelete }) {
   const { name, enabled, items } = collection;
   const empty = items.length === 0;
 
@@ -106,6 +101,16 @@ function CollectionRow({ collection, editing, onStartEditing, onFinishEditing, o
       <span className="shrink-0 text-sm tabular-nums text-white/60">
         {items.length} NFT{items.length === 1 ? "" : "s"}
       </span>
+
+      <button
+        type="button"
+        onClick={onEdit}
+        aria-label={`Choose NFTs for ${name}`}
+        title="Choose NFTs"
+        className={`shrink-0 rounded p-1 text-white/60 transition hover:text-white ${focusRing}`}
+      >
+        <GridIcon className="h-5 w-5" />
+      </button>
 
       <button
         type="button"

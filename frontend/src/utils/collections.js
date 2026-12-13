@@ -45,6 +45,19 @@ export function setCollectionEnabled(collections, id, enabled) {
   );
 }
 
+/**
+ * Replaces a collection's name and items. A blank name keeps the old one; a
+ * collection left without items is disabled (it would have nothing to show).
+ */
+export function updateCollection(collections, id, { name, items }) {
+  return collections.map((c) => {
+    if (c.id !== id) return c;
+    const next = { ...c, name: normalizeName(name) || c.name, items: [...new Set(items)] };
+    if (next.items.length === 0) next.enabled = false;
+    return next;
+  });
+}
+
 export function deleteCollection(collections, id) {
   return collections.filter((c) => c.id !== id);
 }
