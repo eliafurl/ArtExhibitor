@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { CloseIcon, PlusIcon, TrashIcon } from "./icons";
 import CollectionsTab from "./CollectionsTab";
-import { Button, ConfirmRow, focusRing, IconButton, Row, RowList, StatusLine, textField } from "./ui";
+import { Button, ConfirmRow, focusRing, FullScreenContext, IconButton, Row, RowList, StatusLine, textField } from "./ui";
 import CollectionEditor from "./CollectionEditor";
 import { nextCollectionName } from "../utils/collections";
 
@@ -20,7 +20,12 @@ const TABS = [
   { id: "collections", label: "Collections" },
 ];
 
+/**
+ * The settings: a dialog over the slideshow, or with `fullScreen` the whole page
+ * (on a phone, used as a remote). Without `onClose` there's no close button.
+ */
 function ControlPanel({
+  fullScreen = false,
   onAddWallet,
   onRemoveWallet,
   onUpdateSettings,
@@ -59,102 +64,120 @@ function ControlPanel({
 
   const editedCollection = editing?.id ? collections.find((c) => c.id === editing.id) : null;
 
+  const outer = fullScreen
+    ? // The page itself. While editing, exactly one screen tall: the NFT grid
+      // scrolls and the Save button stays in view.
+      `flex flex-col bg-panel ${editing ? "h-[100dvh]" : "min-h-[100dvh]"}`
+    : `fixed inset-0 z-50 flex items-start justify-center px-6 ${editing ? "pt-20" : "pt-[15vh]"}`;
+  const panel = fullScreen
+    ? // As wide as the desktop dialog at most (e.g. a phone held sideways); the
+      // collection editor uses the full width for more tiles per row.
+      `mx-auto flex min-h-0 w-full flex-1 flex-col px-4 pt-6 text-white outline-none ${
+        editing ? "pb-4" : "max-w-2xl pb-8"
+      }`
+    : `relative flex w-full flex-col rounded-[2rem] bg-panel px-6 pt-7 text-white shadow-2xl outline-none ${
+        editing ? "max-h-[calc(100vh-6rem)] max-w-6xl pb-7 sm:px-10" : "max-w-2xl pb-9 sm:px-12"
+      }`;
+
   return (
-    <div
-      className={`fixed inset-0 z-50 flex items-start justify-center px-6 ${editing ? "pt-20" : "pt-[15vh]"}`}
-      // Clicking the empty area around the panel closes it, except while editing a
-      // collection, where a stray click would throw away the selection.
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !editing) onClose?.();
-      }}
-    >
+    <FullScreenContext.Provider value={fullScreen}>
       <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="control-panel-title"
-        tabIndex={-1}
-        className={`relative flex w-full flex-col rounded-[2rem] bg-panel px-6 pt-7 text-white shadow-2xl outline-none ${
-          editing ? "max-h-[calc(100vh-6rem)] max-w-6xl pb-7 sm:px-10" : "max-w-2xl pb-9 sm:px-12"
-        }`}
+        className={outer}
+        // Clicking the empty area around the panel closes it, except while editing a
+        // collection, where a stray click would throw away the selection.
+        onMouseDown={(e) => {
+          if (!fullScreen && e.target === e.currentTarget && !editing) onClose?.();
+        }}
       >
-        <IconButton icon={CloseIcon} label="Close control panel" onClick={onClose} className="absolute right-5 top-5" />
+        <div
+          ref={dialogRef}
+          // Full screen it's the page's content, not a dialog over something else.
+          role={fullScreen ? "region" : "dialog"}
+          aria-modal={fullScreen ? undefined : "true"}
+          aria-labelledby="control-panel-title"
+          tabIndex={-1}
+          className={panel}
+        >
+          {onClose && (
+            <IconButton icon={CloseIcon} label="Close control panel" onClick={onClose} className="absolute right-5 top-5" />
+          )}
 
-        <h2 id="control-panel-title" className="text-center text-2xl font-medium">
-          Control Panel
-        </h2>
+          <h2 id="control-panel-title" className="text-center text-2xl font-medium">
+            Control Panel
+          </h2>
 
-        {editing ? (
-          <>
-            <p className="mb-5 mt-1 text-center text-white/70">
-              {editedCollection ? `Choose the NFTs in “${editedCollection.name}”` : "New collection"}
-            </p>
-            <CollectionEditor
-              key={editing.id ?? "new"}
-              isNew={!editedCollection}
-              initialName={editedCollection ? editedCollection.name : nextCollectionName(collections)}
-              initialItems={editedCollection ? editedCollection.items : []}
-              walletNFTs={walletNFTs}
-              loading={nftsLoading}
-              onCancel={() => setEditing(null)}
-              onSave={(data) => {
-                if (editedCollection) onUpdateCollection(editedCollection.id, data);
-                else onCreateCollection(data);
-                setEditing(null);
-              }}
-            />
-          </>
-        ) : (
-          <>
-            <div role="tablist" aria-label="Control panel sections" className="mt-6 flex justify-center gap-8">
-              {TABS.map(({ id, label }) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  id={`tab-${id}`}
-                  aria-selected={tab === id}
-                  aria-controls={`panel-${id}`}
-                  onClick={() => setTab(id)}
-                  className={`rounded text-lg font-medium underline-offset-8 transition ${focusRing} ${
-                    tab === id
-                      ? "text-white underline decoration-emerald-400 decoration-2"
-                      : "text-white/60 hover:text-white"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+          {editing ? (
+            <>
+              <p className="mb-5 mt-1 text-center text-white/70">
+                {editedCollection ? `Choose the NFTs in “${editedCollection.name}”` : "New collection"}
+              </p>
+              <CollectionEditor
+                key={editing.id ?? "new"}
+                isNew={!editedCollection}
+                initialName={editedCollection ? editedCollection.name : nextCollectionName(collections)}
+                initialItems={editedCollection ? editedCollection.items : []}
+                walletNFTs={walletNFTs}
+                loading={nftsLoading}
+                onCancel={() => setEditing(null)}
+                onSave={(data) => {
+                  if (editedCollection) onUpdateCollection(editedCollection.id, data);
+                  else onCreateCollection(data);
+                  setEditing(null);
+                }}
+              />
+            </>
+          ) : (
+            <>
+              <div role="tablist" aria-label="Control panel sections" className="mt-6 flex justify-center gap-8">
+                {TABS.map(({ id, label }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    id={`tab-${id}`}
+                    aria-selected={tab === id}
+                    aria-controls={`panel-${id}`}
+                    onClick={() => setTab(id)}
+                    className={`rounded text-lg font-medium underline-offset-8 transition ${focusRing} ${
+                      tab === id
+                        ? "text-white underline decoration-emerald-400 decoration-2"
+                        : "text-white/60 hover:text-white"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
 
-            <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="mt-8">
-              {tab === "wallets" && (
-                <WalletsTab
-                  wallets={wallets}
-                  walletNFTs={walletNFTs}
-                  loading={nftsLoading}
-                  onAddWallet={onAddWallet}
-                  onRemoveWallet={onRemoveWallet}
-                />
-              )}
-              {tab === "display" && (
-                <DisplayTab interval={interval} background={background} onUpdateSettings={onUpdateSettings} />
-              )}
-              {tab === "collections" && (
-                <CollectionsTab
-                  collections={collections}
-                  onNew={() => setEditing({ id: null })}
-                  onEdit={(id) => setEditing({ id })}
-                  onRename={onRenameCollection}
-                  onToggle={onToggleCollection}
-                  onDelete={onDeleteCollection}
-                />
-              )}
-            </div>
-          </>
-        )}
+              <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="mt-8">
+                {tab === "wallets" && (
+                  <WalletsTab
+                    wallets={wallets}
+                    walletNFTs={walletNFTs}
+                    loading={nftsLoading}
+                    onAddWallet={onAddWallet}
+                    onRemoveWallet={onRemoveWallet}
+                  />
+                )}
+                {tab === "display" && (
+                  <DisplayTab interval={interval} background={background} onUpdateSettings={onUpdateSettings} />
+                )}
+                {tab === "collections" && (
+                  <CollectionsTab
+                    collections={collections}
+                    onNew={() => setEditing({ id: null })}
+                    onEdit={(id) => setEditing({ id })}
+                    onRename={onRenameCollection}
+                    onToggle={onToggleCollection}
+                    onDelete={onDeleteCollection}
+                  />
+                )}
+              </div>
+            </>
+          )}
+        </div>
       </div>
-    </div>
+    </FullScreenContext.Provider>
   );
 }
 
