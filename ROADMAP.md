@@ -28,6 +28,13 @@ Make the artwork as large as possible while keeping a calm, gallery-like feel. T
 
 Ideas: size the image to the space a slimmer caption leaves, let wide artworks use the full width, move the caption or fade it out when idle, and keep a margin around the art. Best designed together with item 2, since more details need room on screen.
 
+### 5. Keep NFT lists up to date
+
+The backend loads each wallet's NFTs from OpenSea once and keeps them in memory until it restarts. A newly bought or sold NFT only shows up after a restart.
+
+- Refresh the NFT lists regularly, for example every hour.
+- Add a "Refresh" button in the Wallets tab to update them right away.
+
 ### 6. One-command launcher
 
 Today the backend and the frontend are started by hand in two terminals, and using a phone as a remote needs extra settings typed on one line (`FLASK_HOST`, `CORS_ORIGINS` with the computer's IP address). A mistake there leaves the phone with no data.
