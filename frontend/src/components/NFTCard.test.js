@@ -41,6 +41,7 @@ describe("NFTCard Component", () => {
 
     const image = screen.getByRole("img");
     expect(image).toHaveAttribute("src", "https://i2c.seadn.io/ethereum/0xabc/1.png?w=1000");
-    expect(image.getAttribute("srcset")).toContain("?w=3000 3000w");
+    expect(image.getAttribute("srcset")).toContain("?w=2000 2000w");
+    expect(image.getAttribute("srcset")).not.toContain("3000w");
   });
 });

@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { artworkImage } from "../utils/artworkImage";
+import { markImageFailed, preloadImage, preloadStatus } from "../utils/preloadImage";
 
 /**
  * Where to load an NFT's artwork from, in order: OpenSea's copy (fast, resized
@@ -15,6 +16,12 @@ export function artworkSources(nft) {
  * An NFT's artwork. When an image fails to load, the next source is tried; when
  * none is left (or there was none), a placeholder takes the image's place.
  *
+ * With `upgrade`, the creator's original file (full quality, often large) is
+ * downloaded in the background while OpenSea's copy is on screen, and replaces it
+ * once fully loaded. If the original fails or never finishes, OpenSea's copy stays.
+ * The slideshow sets `upgrade` only for the slide on screen and the next one, so
+ * only those originals are downloaded and kept decoded.
+ *
  * `sizing` is passed to artworkImage (e.g. smaller widths for thumbnails).
  * `className` styles the image, and the placeholder unless `placeholderClassName`
  * is given.
@@ -27,6 +34,7 @@ function ArtworkImage({
   placeholderClassName = className,
   dark = false,
   compact = false,
+  upgrade = false,
   ...imgProps
 }) {
   const sources = artworkSources(nft);
@@ -39,17 +47,43 @@ function ArtworkImage({
   const url = sources[index];
   const image = useMemo(() => (url ? artworkImage(url, sizing) : null), [url, sizing]);
 
+  // Upgrade only from OpenSea's copy to a different original file.
+  const original = nft?.original_image_url;
+  const canUpgrade = upgrade && index === 0 && Boolean(url) && Boolean(original) && url !== original;
+  // Download progress lives in preloadImage's shared cache; this only re-renders when it settles.
+  const [, setSettled] = useState(0);
+  useEffect(() => {
+    if (!canUpgrade || preloadStatus(original) === "loaded" || preloadStatus(original) === "failed") return undefined;
+    let active = true;
+    const rerender = () => active && setSettled((n) => n + 1);
+    preloadImage(original).then(rerender, rerender);
+    return () => {
+      active = false;
+    };
+  }, [canUpgrade, original]);
+  const upgraded = canUpgrade && preloadStatus(original) === "loaded";
+
   if (!image) {
     return <ArtworkPlaceholder label={alt} className={placeholderClassName} dark={dark} compact={compact} />;
   }
   return (
     <img
-      key={url} // a fresh element per source, so a stale error can't skip one
+      // A fresh element per source, so a stale error can't skip one. The upgrade
+      // keeps the element: the browser shows the old image until the new one paints.
+      key={url}
       {...imgProps}
-      {...image}
+      {...(upgraded ? { src: original, srcSet: undefined, sizes: undefined } : image)}
       alt={alt}
       className={className}
-      onError={() => setFailed({ key: sourcesKey, count: index + 1 })}
+      data-quality={upgraded ? "original" : undefined}
+      onError={() => {
+        if (upgraded) {
+          markImageFailed(original); // back to OpenSea's copy, for good
+          setSettled((n) => n + 1);
+        } else {
+          setFailed({ key: sourcesKey, count: index + 1 });
+        }
+      }}
     />
   );
 }

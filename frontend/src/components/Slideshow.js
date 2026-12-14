@@ -52,7 +52,8 @@ function Slideshow({
 
   // "Night Series · 2 / 5" within a collection, "2 / 20" otherwise; a lone slide
   // shows just its collection name (or nothing).
-  const { collectionName, position, total } = slidePosition(items, Math.min(current, items.length - 1));
+  const shown = Math.min(current, items.length - 1);
+  const { collectionName, position, total } = slidePosition(items, shown);
   const count = total > 1 ? `${position} / ${total}` : null;
   const counter = [collectionName, count].filter(Boolean).join(" · ");
 
@@ -74,7 +75,13 @@ function Slideshow({
         <div className="mx-auto w-full max-w-5xl">
           <Slider {...sliderSettings}>
             {items.map(({ key, nft, collection }, index) => (
-              <NFTCard key={`${collection?.id ?? "all"}:${key}:${index}`} nft={nft} dark={dark} />
+              <NFTCard
+                key={`${collection?.id ?? "all"}:${key}:${index}`}
+                nft={nft}
+                dark={dark}
+                // Full-quality originals only for the slide on screen and the next one.
+                upgrade={index === shown || index === (shown + 1) % items.length}
+              />
             ))}
           </Slider>
           {counter && (

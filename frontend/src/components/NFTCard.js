@@ -1,7 +1,7 @@
 import React from "react";
 import ArtworkImage from "./ArtworkImage";
 
-function NFTCard({ nft, dark = false }) {
+function NFTCard({ nft, dark = false, upgrade = false }) {
   return (
     <figure className="flex flex-col items-center px-2 text-center">
       {/* Fixed-height frame: the artwork keeps its aspect ratio (object-contain,
@@ -10,6 +10,7 @@ function NFTCard({ nft, dark = false }) {
         nft={nft}
         alt={nft.name || "NFT Image"}
         dark={dark}
+        upgrade={upgrade}
         className="h-[65vh] w-full object-contain"
         placeholderClassName="aspect-square h-[65vh] max-w-full"
       />
