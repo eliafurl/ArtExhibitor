@@ -8,7 +8,7 @@ describe("artworkImage", () => {
 
     expect(src).toBe(`${CDN}?w=1000`);
     expect(srcSet).toBe(
-      `${CDN}?w=640 640w, ${CDN}?w=1000 1000w, ${CDN}?w=1500 1500w, ${CDN}?w=2000 2000w`
+      `${CDN}?w=640 640w, ${CDN}?w=1000 1000w, ${CDN}?w=1500 1500w, ${CDN}?w=2000 2000w, ${CDN}?w=3000 3000w`
     );
     expect(sizes).toBeTruthy();
   });
