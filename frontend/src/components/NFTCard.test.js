@@ -21,19 +21,12 @@ describe("NFTCard Component", () => {
     expect(imageElement).toHaveAttribute("alt", "Artwork 1");
   });
 
-  test("displays fallback image when image_url is missing", () => {
-    const mockNFT = {
-      name: null,
-      artist: "Artist 2",
-      image_url: null,
-    };
+  test("shows a placeholder when the NFT has no image", () => {
+    render(<NFTCard nft={{ name: null, artist: "Artist 2", image_url: null }} />);
 
-    render(<NFTCard nft={mockNFT} />);
-
-    // Check that the image source is the fallback image
-    const imageElement = screen.getByRole("img");
-    expect(imageElement).toHaveAttribute("src", "https://arweave.net/c354rSc2YXAYmeRgmAM3dEoRoOPY9Fdwy_tWHLtCEWI");
-    expect(imageElement).toHaveAttribute("alt", "NFT Image");
+    expect(screen.getByRole("img", { name: "NFT Image (image unavailable)" })).toBeInTheDocument();
+    expect(screen.getByText("Image unavailable")).toBeInTheDocument();
+    expect(document.querySelector("img")).toBeNull();
   });
 
   test("omits the artist line when no artist is provided", () => {
@@ -49,5 +42,6 @@ describe("NFTCard Component", () => {
     const image = screen.getByRole("img");
     expect(image).toHaveAttribute("src", "https://i2c.seadn.io/ethereum/0xabc/1.png?w=1000");
     expect(image.getAttribute("srcset")).toContain("?w=2000 2000w");
+    expect(image.getAttribute("srcset")).not.toContain("3000w");
   });
 });

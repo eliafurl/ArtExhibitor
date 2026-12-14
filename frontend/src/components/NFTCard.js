@@ -1,19 +1,18 @@
 import React from "react";
-import { artworkImage } from "../utils/artworkImage";
+import ArtworkImage from "./ArtworkImage";
 
-const FALLBACK_IMAGE = "https://arweave.net/c354rSc2YXAYmeRgmAM3dEoRoOPY9Fdwy_tWHLtCEWI";
-
-function NFTCard({ nft, dark = false }) {
-  const image = artworkImage(nft.image_url || FALLBACK_IMAGE);
-
+function NFTCard({ nft, dark = false, upgrade = false }) {
   return (
     <figure className="flex flex-col items-center px-2 text-center">
       {/* Fixed-height frame: the artwork keeps its aspect ratio (object-contain,
           never cropped) and the caption stays in place from slide to slide. */}
-      <img
-        {...image}
+      <ArtworkImage
+        nft={nft}
         alt={nft.name || "NFT Image"}
+        dark={dark}
+        upgrade={upgrade}
         className="h-[65vh] w-full object-contain"
+        placeholderClassName="aspect-square h-[65vh] max-w-full"
       />
       <figcaption className="mt-6">
         <h3 className={`text-xl font-semibold ${dark ? "text-neutral-100" : "text-neutral-800"}`}>{nft.name || "Untitled NFT"}</h3>

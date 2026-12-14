@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from "react";
-import { artworkImage } from "../utils/artworkImage";
 import { MAX_NAME_LENGTH } from "../utils/collections";
 import { indexNFTs, nftKey, orderSelection } from "../utils/playlist";
+import ArtworkImage from "./ArtworkImage";
 import { Button, focusRing, textField } from "./ui";
 
 const THUMBNAIL = { widths: [256, 512], defaultWidth: 256, sizes: "176px" };
-const FALLBACK_IMAGE = "https://arweave.net/c354rSc2YXAYmeRgmAM3dEoRoOPY9Fdwy_tWHLtCEWI";
 
 /**
  * Picks the NFTs of a collection from a grid of every wallet's NFTs, grouped by
@@ -173,11 +172,15 @@ function NFTTile({ nft, selected, onToggle }) {
       } ${focusRing}`}
     >
       {/* Whole artwork, letterboxed in a square tile (never cropped). */}
-      <img
-        {...artworkImage(nft.image_url || FALLBACK_IMAGE, THUMBNAIL)}
+      <ArtworkImage
+        nft={nft}
         alt=""
+        sizing={THUMBNAIL}
         loading="lazy"
+        dark
+        compact
         className={`aspect-square w-full object-contain transition ${selected ? "" : "opacity-80 group-hover:opacity-100"}`}
+        placeholderClassName="aspect-square w-full rounded-none"
       />
       <span className="block truncate px-2 py-1.5 text-sm text-white/90">{title}</span>
       <SelectionBadge selected={selected} />

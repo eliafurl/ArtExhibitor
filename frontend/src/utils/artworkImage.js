@@ -2,6 +2,9 @@
 // has no size parameter. With `?w=<width>` it returns the whole artwork at its
 // real aspect ratio, scaled to that width (never upscaled past the original).
 const OPENSEA_CDN_HOST = "i2c.seadn.io";
+// 2000 px is the most OpenSea's CDN reliably serves: for many artworks, larger
+// widths get no answer at all (the request hangs). Sharper than that comes from
+// the creator's original file, loaded in the background (see ArtworkImage).
 const WIDTHS = [640, 1000, 1500, 2000];
 const DEFAULT_WIDTH = 1000;
 // The slideshow is at most 64rem (1024px) wide.

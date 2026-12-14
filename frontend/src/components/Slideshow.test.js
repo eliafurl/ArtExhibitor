@@ -1,6 +1,7 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import Slideshow from "./Slideshow";
+import { clearPreloadCache } from "../utils/preloadImage";
 
 const item = (name, extra = {}) => ({
   key: `0x1:${name}`,
@@ -86,5 +87,25 @@ describe("Slideshow Component", () => {
   test("uses a custom empty message", () => {
     render(<Slideshow items={[]} interval={3000} emptyMessage="Nothing in your collections." />);
     expect(screen.getByText("Nothing in your collections.")).toBeInTheDocument();
+  });
+
+  test("downloads full-quality originals only for the slide on screen and the next one", () => {
+    const downloads = [];
+    clearPreloadCache();
+    const RealImage = global.Image;
+    global.Image = class {
+      constructor() {
+        downloads.push(this);
+      }
+    };
+    try {
+      const items = ["A", "B", "C", "D"].map((name) =>
+        item(name, { original_image_url: `https://arweave.net/${name}` })
+      );
+      render(<Slideshow items={items} interval={3000} />);
+      expect(downloads.map((d) => d.src).sort()).toEqual(["https://arweave.net/A", "https://arweave.net/B"]);
+    } finally {
+      global.Image = RealImage;
+    }
   });
 });
