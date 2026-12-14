@@ -28,6 +28,17 @@ Make the artwork as large as possible while keeping a calm, gallery-like feel. T
 
 Ideas: size the image to the space a slimmer caption leaves, let wide artworks use the full width, move the caption or fade it out when idle, and keep a margin around the art. Best designed together with item 2, since more details need room on screen.
 
+### 6. One-command launcher
+
+Today the backend and the frontend are started by hand in two terminals, and using a phone as a remote needs extra settings typed on one line (`FLASK_HOST`, `CORS_ORIGINS` with the computer's IP address). A mistake there leaves the phone with no data.
+
+- A single command starts both the backend and the frontend, and stops both together.
+- Two modes:
+  - **Display only** (default): everything stays on this computer, as today.
+  - **With remote**: also open to phones on the same Wi-Fi. The launcher finds the computer's IP address, sets `FLASK_HOST` and `CORS_ORIGINS` itself, and prints the address to open on the phone (perhaps as a QR code).
+- The backend supports both modes without hand-edited settings, for example by allowing the page's own address on the network when remote mode is on.
+- Update the README to use the launcher.
+
 ## Done
 
 - **Collections, saved setup and editing from other devices** ([#7](https://github.com/eliafurl/ArtExhibitor/pull/7)): collections of NFTs from any wallet, played one after another. Wallets, settings and collections are saved by the backend. Changes made on another device show up within about 15 seconds.
