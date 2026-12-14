@@ -277,4 +277,38 @@ describe("ControlPanel Component", () => {
       expect(onUpdateCollection).toHaveBeenCalledWith("c1", { name: "Early", items: ["0xa:1"] });
     });
   });
+
+  describe("full screen (phone)", () => {
+    const renderFullScreen = (props = {}) => renderPanel({ fullScreen: true, onClose: undefined, ...props });
+
+    test("is the page's content, not a dialog, with no close button", () => {
+      renderFullScreen();
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getByRole("region", { name: "Control Panel" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Close control panel" })).not.toBeInTheDocument();
+    });
+
+    test("lets lists grow with the page instead of scrolling in a box", () => {
+      renderFullScreen({ wallets: ["0x123"] });
+      expect(screen.getByRole("list")).not.toHaveClass("max-h-[40vh]");
+    });
+
+    test("Escape leaves the collection editor and does nothing else", () => {
+      renderFullScreen({ collections: [] });
+      fireEvent.click(screen.getByRole("tab", { name: "Collections" }));
+      fireEvent.click(screen.getByRole("button", { name: "New collection" }));
+      expect(screen.getByRole("form", { name: "New collection" })).toBeInTheDocument();
+
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(screen.queryByRole("form", { name: "New collection" })).not.toBeInTheDocument();
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(screen.getByRole("region", { name: "Control Panel" })).toBeInTheDocument();
+    });
+  });
+
+  test("lists scroll in a box inside the dialog", () => {
+    renderPanel({ wallets: ["0x123"] });
+    expect(screen.getByRole("list")).toHaveClass("max-h-[40vh]");
+  });
 });

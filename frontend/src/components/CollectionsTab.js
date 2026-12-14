@@ -76,25 +76,29 @@ function CollectionRow({ collection, editing, onStartEditing, onFinishEditing, o
         onChange={onToggle}
       />
 
-      <div className="min-w-0 flex-1">
-        {editing ? (
-          <NameInput name={name} onDone={onFinishEditing} />
-        ) : (
-          <button
-            type="button"
-            onClick={onStartEditing}
-            aria-label={`Rename ${name}`}
-            className={`group flex max-w-full items-center gap-2 rounded text-left text-lg ${focusRing}`}
-          >
-            <span className="truncate">{name}</span>
-            <PencilIcon className="h-4 w-4 shrink-0 text-white/50 group-hover:text-white" />
-          </button>
-        )}
-      </div>
+      {/* On narrow screens the count goes under the name, leaving the name the
+          row's full width; on wider ones it sits on the right. */}
+      <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-3">
+        <div className="min-w-0 sm:flex-1">
+          {editing ? (
+            <NameInput name={name} onDone={onFinishEditing} />
+          ) : (
+            <button
+              type="button"
+              onClick={onStartEditing}
+              aria-label={`Rename ${name}`}
+              className={`group flex max-w-full items-center gap-2 rounded text-left text-lg ${focusRing}`}
+            >
+              <span className="truncate">{name}</span>
+              <PencilIcon className="h-4 w-4 shrink-0 text-white/50 group-hover:text-white" />
+            </button>
+          )}
+        </div>
 
-      <span className="shrink-0 text-sm tabular-nums text-white/60">
-        {items.length} NFT{items.length === 1 ? "" : "s"}
-      </span>
+        <span className="shrink-0 text-sm tabular-nums text-white/60">
+          {items.length} NFT{items.length === 1 ? "" : "s"}
+        </span>
+      </div>
 
       <IconButton icon={GridIcon} label={`Choose NFTs for ${name}`} title="Choose NFTs" onClick={onEdit} />
       <IconButton icon={TrashIcon} label={`Delete ${name}`} title="Delete" danger onClick={onDelete} />

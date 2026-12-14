@@ -5,6 +5,7 @@ import Notice from "./components/Notice";
 import { GearIcon } from "./components/icons";
 import { focusRing } from "./components/ui";
 import { useExhibitorState } from "./hooks/useExhibitorState";
+import { useMediaQuery } from "./hooks/useMediaQuery";
 import { useUserActive } from "./hooks/useUserActive";
 import { useWalletNFTs } from "./hooks/useWalletNFTs";
 import { buildPlaylist } from "./utils/playlist";
@@ -14,6 +15,9 @@ import { buildPlaylist } from "./utils/playlist";
 export const IDLE_MS = 3000;
 // Pressing this key opens the Control Panel.
 export const SETTINGS_KEY = "s";
+// Screens that act as a remote for the exhibit rather than as a display: phones,
+// held upright (narrow) or sideways (short, touch).
+export const REMOTE_QUERY = "(max-width: 639px), (pointer: coarse) and (max-height: 499px)";
 
 // True when the key press is meant for a text field or another control.
 const isTyping = (target) =>
@@ -39,6 +43,8 @@ function App() {
   } = useExhibitorState();
   const [panelOpen, setPanelOpen] = useState(false);
   const gearRef = useRef(null);
+  // On a phone the Control Panel is the whole page: no slideshow, nothing to close.
+  const remote = useMediaQuery(REMOTE_QUERY);
 
   // NFT data is loaded once here and shared by the slideshow and the Control Panel.
   const { walletNFTs, loading: nftsLoading, error: nftsError } = useWalletNFTs(wallets);
@@ -54,18 +60,49 @@ function App() {
   useEffect(() => {
     const onKeyDown = (e) => {
       if ((e.key || "").toLowerCase() !== SETTINGS_KEY || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (panelOpen || isTyping(e.target)) return;
+      if (remote || panelOpen || isTyping(e.target)) return;
       e.preventDefault();
       setPanelOpen(true);
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [panelOpen]);
+  }, [remote, panelOpen]);
 
   const closePanel = useCallback(() => {
     setPanelOpen(false);
     gearRef.current?.focus(); // Return focus to the button that opened the panel
   }, []);
+
+  const controlPanel = (
+    <ControlPanel
+      fullScreen={remote}
+      onAddWallet={addWallet}
+      onRemoveWallet={removeWallet}
+      onUpdateSettings={updateSettings}
+      onClose={remote ? undefined : closePanel}
+      wallets={wallets}
+      interval={settings.interval}
+      background={settings.background}
+      collections={collections}
+      walletNFTs={walletNFTs}
+      nftsLoading={nftsLoading}
+      onCreateCollection={createCollection}
+      onUpdateCollection={updateCollection}
+      onRenameCollection={renameCollection}
+      onToggleCollection={toggleCollection}
+      onDeleteCollection={deleteCollection}
+    />
+  );
+
+  if (remote) {
+    return (
+      <div className="min-h-[100dvh] bg-panel">
+        <h1 className="sr-only">Art Exhibitor</h1>
+        <main>{controlPanel}</main>
+        <Notice message={notice} onDismiss={dismissNotice} />
+      </div>
+    );
+  }
 
   return (
     // The cursor hides with the button, so an idle exhibit shows only the artwork.
@@ -106,25 +143,7 @@ function App() {
         />
       </main>
 
-      {panelOpen && (
-        <ControlPanel
-          onAddWallet={addWallet}
-          onRemoveWallet={removeWallet}
-          onUpdateSettings={updateSettings}
-          onClose={closePanel}
-          wallets={wallets}
-          interval={settings.interval}
-          background={settings.background}
-          collections={collections}
-          walletNFTs={walletNFTs}
-          nftsLoading={nftsLoading}
-          onCreateCollection={createCollection}
-          onUpdateCollection={updateCollection}
-          onRenameCollection={renameCollection}
-          onToggleCollection={toggleCollection}
-          onDeleteCollection={deleteCollection}
-        />
-      )}
+      {panelOpen && controlPanel}
 
       <Notice message={notice} onDismiss={dismissNotice} />
     </div>

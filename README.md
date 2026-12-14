@@ -104,7 +104,20 @@ Welcome to the Art Exhibitor project! This application retrieves and displays NF
 
    The frontend calls the backend on port `5001` of the same host it was opened from. To use another address, start it with `REACT_APP_API_URL=http://<host>:<port> npm start`.
 
-4. **Editing from a phone** (optional): the Control Panel can be used from any device on your network. Start the backend with `FLASK_HOST=0.0.0.0` and add the address you'll open on the phone to `CORS_ORIGINS` (see [backend/README.md](backend/README.md#editing-from-other-devices-eg-a-phone)), then open `http://<this-computer's-IP>:3000` on the phone. There's no login: anyone on the network can change the setup.
+4. **Using a phone as a remote** (optional): on a phone, the app shows only the Control Panel, full screen, so you can change wallets, settings and collections while the artwork plays on another screen. The phone must be on the same Wi-Fi network as the computer running the app.
+   1. Find the computer's IP address on the network. On a Mac: `ipconfig getifaddr en0` (e.g. `192.168.1.86`).
+   2. Start the backend so it accepts other devices. Put everything on **one line**, and replace `<IP>` with the address from step 1:
+      ```bash
+      cd backend
+      FLASK_HOST=0.0.0.0 CORS_ORIGINS="http://localhost:3000,http://<IP>:3000" python -m src.application.app
+      ```
+      The server should print `Running on http://<IP>:5001`. If it only shows `127.0.0.1`, the variables didn't reach it.
+   3. Start the frontend as usual (`npm start`). It already accepts other devices.
+   4. On the phone, open `http://<IP>:3000`, including `http://`.
+
+   If the page doesn't open: check that the phone isn't on a guest network (these often block devices from reaching each other), turn off any VPN on the phone, and check that the computer's firewall allows incoming connections for Python and Node. If the page opens but shows no wallets, the backend isn't reachable or `CORS_ORIGINS` doesn't contain the exact address you opened. See [backend/README.md](backend/README.md#editing-from-other-devices-eg-a-phone).
+
+   There's no login: anyone on the network can change the setup. The IP address can change when the computer reconnects, so check it again if the phone stops connecting.
 
 ---
 
