@@ -21,7 +21,8 @@ class TestApp(unittest.TestCase):
             description="Test NFT",
             image_url="http://example.com/nft1.png",
             contract_address="0xabc",
-            token_id="1"
+            token_id="1",
+            original_image_url="https://arweave.net/abc",
         )
         # Mock ArtExhibitor's get_nfts method
         mock_art_exhibitor.get_nfts.return_value = [mock_nft]
@@ -42,6 +43,7 @@ class TestApp(unittest.TestCase):
                     "name": "Artwork 1",
                     "description": "Test NFT",
                     "image_url": "http://example.com/nft1.png",
+                    "original_image_url": "https://arweave.net/abc",
                     "contract_address": "0xabc",
                     "token_id": "1",
                 }

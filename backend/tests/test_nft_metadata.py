@@ -1,5 +1,5 @@
 import unittest
-from src.models.nft_metadata import NFTMetadata
+from src.models.nft_metadata import NFTMetadata, to_http_url
 
 class TestNFTMetadata(unittest.TestCase):
     def test_from_api_response(self):
@@ -40,6 +40,31 @@ class TestNFTMetadata(unittest.TestCase):
         self.assertEqual(metadata.image_url, "http://example.com/display.png")
         self.assertEqual(metadata.contract_address, "0xabc")
         self.assertEqual(metadata.token_id, "7")
+        self.assertEqual(metadata.original_image_url, "")
+
+    def test_keeps_the_original_image(self):
+        metadata = NFTMetadata.from_api_response({
+            "image_url": "https://i2c.seadn.io/ethereum/0xabc/1.png",
+            "original_image_url": "ipfs://bafyabc/1.png",
+        })
+
+        self.assertEqual(metadata.original_image_url, "https://ipfs.io/ipfs/bafyabc/1.png")
+        self.assertEqual(metadata.to_dict()["original_image_url"], "https://ipfs.io/ipfs/bafyabc/1.png")
+
+
+class TestToHttpUrl(unittest.TestCase):
+    def test_ipfs_links_use_a_gateway(self):
+        self.assertEqual(to_http_url("ipfs://bafyabc"), "https://ipfs.io/ipfs/bafyabc")
+        self.assertEqual(to_http_url("ipfs://ipfs/bafyabc/a.png"), "https://ipfs.io/ipfs/bafyabc/a.png")
+        self.assertEqual(to_http_url("IPFS://bafyabc"), "https://ipfs.io/ipfs/bafyabc")
+
+    def test_arweave_links_use_a_gateway(self):
+        self.assertEqual(to_http_url("ar://txid123"), "https://arweave.net/txid123")
+
+    def test_other_values_are_unchanged(self):
+        self.assertEqual(to_http_url("https://arweave.net/x"), "https://arweave.net/x")
+        self.assertEqual(to_http_url("data:image/svg+xml;base64,AAA"), "data:image/svg+xml;base64,AAA")
+        self.assertEqual(to_http_url(""), "")
 
 if __name__ == "__main__":
     unittest.main()
