@@ -144,7 +144,8 @@ function WalletGroup({ group, selected, onToggle, onSetMany }) {
       ) : nfts.length === 0 ? (
         <p className="py-4 text-sm text-white/60">This wallet has no NFTs.</p>
       ) : (
-        <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-3">
+        // Smaller tiles on narrow screens: 2–3 per row on a phone instead of one.
+        <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(9rem,1fr))]">
           {nfts.map((nft, i) => {
             const key = keys[i];
             return (

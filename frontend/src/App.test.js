@@ -1,6 +1,6 @@
 import React from "react";
 import { act, render, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import App, { IDLE_MS } from "./App";
+import App, { IDLE_MS, REMOTE_QUERY } from "./App";
 import {
   addWalletAPI,
   createCollectionAPI,
@@ -334,6 +334,44 @@ describe("App Component", () => {
       fireEvent.click(screen.getByRole("button", { name: "Close control panel" }));
       fireEvent.keyDown(document.body, { key: "s", metaKey: true });
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("on a phone (remote)", () => {
+    const original = window.matchMedia;
+    beforeEach(() => {
+      window.matchMedia = jest.fn((query) => ({
+        matches: query === REMOTE_QUERY,
+        media: query,
+        addEventListener: jest.fn(),
+        removeEventListener: jest.fn(),
+      }));
+    });
+    afterEach(() => {
+      window.matchMedia = original;
+    });
+
+    test("shows the Control Panel as the page, without the slideshow", async () => {
+      fetchStateAPI.mockResolvedValue(state(["0xAAA"]));
+      fetchNFTsAPI.mockResolvedValue([{ name: "Art", image_url: "https://example.com/a.png", contract_address: "0x1", token_id: "1" }]);
+      render(<App />);
+
+      expect(screen.getByRole("region", { name: "Control Panel" })).toBeInTheDocument();
+      expect(await screen.findByText("0xAAA")).toBeInTheDocument();
+      expect(screen.queryByRole("region", { name: "NFT slideshow" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Open control panel" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Close control panel" })).not.toBeInTheDocument();
+      // No artwork is downloaded on the phone, only the NFT lists for the editor.
+      await waitFor(() => expect(fetchNFTsAPI.mock.calls.map((call) => call[0])).toEqual(["0xAAA"]));
+      expect(document.querySelector("img")).toBeNull();
+    });
+
+    test("still edits the setup", async () => {
+      render(<App />);
+      await waitFor(() => expect(fetchStateAPI).toHaveBeenCalled());
+
+      addWallet("0xNEW");
+      await waitFor(() => expect(addWalletAPI).toHaveBeenCalledWith("0xNEW"));
     });
   });
 });

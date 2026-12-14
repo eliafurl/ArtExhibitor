@@ -1,10 +1,16 @@
-import React from "react";
+import React, { createContext, useContext } from "react";
 
 /**
  * Shared building blocks for the Control Panel, following the style of the
  * Collections tab: a short status line, items as soft rounded rows, quiet icon
  * buttons, and pill-shaped buttons for actions.
  */
+
+/**
+ * True when the Control Panel fills the page (on a phone): lists then grow with
+ * the page instead of scrolling inside a box.
+ */
+export const FullScreenContext = createContext(false);
 
 export const focusRing =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
@@ -62,8 +68,12 @@ export function StatusLine({ children }) {
 
 /** A list of rows; scrolls when long. */
 export function RowList({ children, label }) {
+  const fullScreen = useContext(FullScreenContext);
   return (
-    <ul aria-label={label} className="mt-5 max-h-[40vh] w-full space-y-2 overflow-y-auto px-1 py-1">
+    <ul
+      aria-label={label}
+      className={`mt-5 w-full space-y-2 px-1 py-1 ${fullScreen ? "" : "max-h-[40vh] overflow-y-auto"}`}
+    >
       {children}
     </ul>
   );
