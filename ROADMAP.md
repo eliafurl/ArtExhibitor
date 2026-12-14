@@ -17,14 +17,7 @@ A phone is used as a remote for the Control Panel, not as a display.
 - Show the artist and other details, such as the description and the NFT's collection.
 - Each detail can be switched on or off in the Display tab.
 
-### 3. Image loading: fallback, placeholder and 4K size
-
-Today the slideshow and the collection editor show a broken image when an artwork fails to load.
-
-- Try OpenSea's copy of the image first, then the creator's original file, then a placeholder.
-- Add a 3000 px image size (the largest is 2000 px today) so 4K screens get a sharper image.
-
-### 4. Play animated and video NFTs
+### 3. Play animated and video NFTs
 
 Some NFTs have a video version (MP4s of 4–110 MB on OpenSea); today only their still preview is shown.
 
@@ -33,7 +26,7 @@ Some NFTs have a video version (MP4s of 4–110 MB on OpenSea); today only their
 - Add an on/off setting in the Display tab, for slow connections.
 - Have the backend pass the video link to the frontend (it's dropped today).
 
-### 5. Bigger artwork on the display
+### 4. Bigger artwork on the display
 
 Make the artwork as large as possible while keeping a calm, gallery-like feel. Today:
 
@@ -48,3 +41,4 @@ Ideas: size the image to the space a slimmer caption leaves, let wide artworks u
 - **Collections, saved setup and editing from other devices** ([#7](https://github.com/eliafurl/ArtExhibitor/pull/7)): collections of NFTs from any wallet, played one after another. Wallets, settings and collections are saved by the backend. Changes made on another device show up within about 15 seconds.
 - **Consistent UI and a floating settings button** ([#8](https://github.com/eliafurl/ArtExhibitor/pull/8)): one style across the app, based on the Collections panel. A small gear button that fades out when idle replaces the header bar.
 - **IPFS "connection refused" errors** ([#4](https://github.com/eliafurl/ArtExhibitor/issues/4)): artwork is now loaded from OpenSea's image servers.
+- **Image fallback, placeholder and 4K size** ([#10](https://github.com/eliafurl/ArtExhibitor/pull/10)): when OpenSea's copy of an artwork fails to load, the creator's original file is tried, then an "Image unavailable" placeholder is shown instead of a broken image. A 3000 px size gives 4K screens a sharper image.
