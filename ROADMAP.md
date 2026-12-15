@@ -35,17 +35,6 @@ The backend loads each wallet's NFTs from OpenSea once and keeps them in memory 
 - Refresh the NFT lists regularly, for example every hour.
 - Add a "Refresh" button in the Wallets tab to update them right away.
 
-### 6. One-command launcher
-
-Today the backend and the frontend are started by hand in two terminals, and using a phone as a remote needs extra settings typed on one line (`FLASK_HOST`, `CORS_ORIGINS` with the computer's IP address). A mistake there leaves the phone with no data.
-
-- A single command starts both the backend and the frontend, and stops both together.
-- Two modes:
-  - **Display only** (default): everything stays on this computer, as today.
-  - **With remote**: also open to phones on the same Wi-Fi. The launcher finds the computer's IP address, sets `FLASK_HOST` and `CORS_ORIGINS` itself, and prints the address to open on the phone (perhaps as a QR code).
-- The backend supports both modes without hand-edited settings, for example by allowing the page's own address on the network when remote mode is on.
-- Update the README to use the launcher.
-
 ## Done
 
 - **Collections, saved setup and editing from other devices** ([#7](https://github.com/eliafurl/ArtExhibitor/pull/7)): collections of NFTs from any wallet, played one after another. Wallets, settings and collections are saved by the backend. Changes made on another device show up within about 15 seconds.
@@ -53,3 +42,4 @@ Today the backend and the frontend are started by hand in two terminals, and usi
 - **IPFS "connection refused" errors** ([#4](https://github.com/eliafurl/ArtExhibitor/issues/4)): artwork is now loaded from OpenSea's image servers.
 - **Image fallback, placeholder and 4K size** ([#10](https://github.com/eliafurl/ArtExhibitor/pull/10)): OpenSea's copy of each artwork shows first. For the slide on screen and the next one, the creator's original file (full quality) is downloaded in the background and swapped in once it has loaded. If OpenSea's copy fails, the original is tried, then an "Image unavailable" placeholder is shown instead of a broken image.
 - **Phone as a remote** ([#12](https://github.com/eliafurl/ArtExhibitor/pull/12)): on a phone, the Control Panel fills the screen and the slideshow isn't loaded. Collection names are no longer cut short, and the collection editor shows 2–3 artworks per row.
+- **One-command launcher**: `python3 start.py` starts the backend and the frontend together and stops both with Ctrl+C. `python3 start.py --remote` also opens the app to phones on the same Wi-Fi, and prints the address to open, with a QR code. The backend's new remote mode accepts any private network address, so no IP address has to be typed.
