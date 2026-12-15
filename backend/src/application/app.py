@@ -4,6 +4,7 @@ from flask import Flask, request, jsonify, Response
 from flask_cors import CORS
 from werkzeug.exceptions import RequestEntityTooLarge
 from src.application.art_exhibitor import ArtExhibitor
+from src.application.network import bind_host, cors_origins, is_remote
 from src.application.validation import (
     MAX_COLLECTIONS,
     ValidationError,
@@ -24,9 +25,9 @@ app = Flask(__name__)
 # Requests are small JSON documents; refuse anything large.
 app.config["MAX_CONTENT_LENGTH"] = 256 * 1024
 
-# Origins allowed to call the API from a browser, comma-separated. Add the address
-# you open the frontend at from other devices, e.g. http://192.168.1.20:3000
-CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",") if o.strip()]
+# Pages allowed to call the API from a browser: this computer only, or also other
+# devices on the network in remote mode (see network.py).
+CORS_ORIGINS = cors_origins()
 CORS(app, resources={r"/api/*": {"origins": CORS_ORIGINS}})
 
 # Wallets, display settings and collections are stored in SQLite.
@@ -192,10 +193,13 @@ def home() -> Response:
     return "ArtExhibitor is running!", 200 # OK
 
 if __name__ == '__main__':
-    # Bind to localhost only. Debug mode (and the Werkzeug interactive debugger)
-    # is opt-in via FLASK_DEBUG=1 and must never be exposed on a network interface.
+    # Localhost only, unless remote mode or FLASK_HOST says otherwise. Debug mode (and
+    # the Werkzeug interactive debugger) is opt-in via FLASK_DEBUG=1 and must never be
+    # exposed on a network interface.
     debug = os.getenv("FLASK_DEBUG", "0").lower() in ("1", "true", "yes")
-    host = os.getenv("FLASK_HOST", "127.0.0.1")
+    host = bind_host()
     if debug and host not in ("127.0.0.1", "localhost"):
         raise SystemExit("Refusing to start: FLASK_DEBUG with FLASK_HOST exposed to the network allows remote code execution.")
+    if is_remote():
+        logging.info("Remote mode: devices on this network can use the API (there is no login).")
     app.run(host=host, port=5001, debug=debug)

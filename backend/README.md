@@ -18,11 +18,13 @@ Wallets, display settings and collections are saved in an SQLite database, `back
 
 ### Editing from other devices (e.g. a phone)
 
-The API has **no login**: anyone who can reach it can change wallets, settings and collections. To allow other devices on your network:
+The API has **no login**: anyone who can reach it can change wallets, settings and collections. To allow other devices on your network, start it in remote mode (`python3 start.py --remote` from the project root does this for you):
 
 ```bash
-FLASK_HOST=0.0.0.0 CORS_ORIGINS="http://localhost:3000,http://<this-machine's-IP>:3000" python -m src.application.app
+ART_EXHIBITOR_REMOTE=1 python -m src.application.app
 ```
+
+In remote mode the API listens on every network interface and accepts pages opened from a private network address on port 3000 (`192.168.x.x`, `10.x.x.x`, `172.16–31.x.x`, or a `.local` name), so nothing needs changing when the computer's IP address changes. `FLASK_HOST` and `CORS_ORIGINS` still override this if needed.
 
 The server refuses to start when `FLASK_DEBUG` is on and `FLASK_HOST` isn't local: the debugger would let anyone on the network run code.
 
@@ -36,8 +38,9 @@ Values are read from a `.env` file (see the root README) or from the environment
 | `TEST_WALLET_1`   | Yes      | Wallet with NFTs, used by the live-API tests. |
 | `TEST_WALLET_2`   | Yes      | Second wallet, used by the live-API tests. |
 | `FLASK_DEBUG`     | No       | `1` to enable Flask debug mode. Off by default. |
-| `FLASK_HOST`      | No       | Interface to bind. Defaults to `127.0.0.1`. Use `0.0.0.0` to accept other devices. Refused together with `FLASK_DEBUG=1`. |
-| `CORS_ORIGINS`    | No       | Comma-separated browser origins allowed to call the API. Defaults to `http://localhost:3000`. |
+| `ART_EXHIBITOR_REMOTE` | No  | `1` to let other devices on the network use the API (see above). Off by default. |
+| `FLASK_HOST`      | No       | Interface to bind. Defaults to `127.0.0.1`, or `0.0.0.0` in remote mode. Refused with `FLASK_DEBUG=1` unless local. |
+| `CORS_ORIGINS`    | No       | Comma-separated browser origins allowed to call the API. Defaults to `http://localhost:3000` and `http://127.0.0.1:3000`; remote mode adds private network addresses. |
 | `ART_EXHIBITOR_DB` | No      | Path of the SQLite database. Defaults to `backend/data/art_exhibitor.db`. Tests use a temporary file. |
 
 ### Tests

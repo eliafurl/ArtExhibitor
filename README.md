@@ -79,45 +79,43 @@ Welcome to the Art Exhibitor project! This application retrieves and displays NF
       ```bash
       npm install
       ```
-   - Start the React development server:
-      ```bash
-      npm start
-      ```
-   - Open `http://localhost:3000` in your browser to view the app.
 
 ## **Usage**
-1. **Backend**:
-   - Ensure your virtual environment is activated, Navigate to the `backend` directory, and start the backend server:
+1. **Start the app** from the project root, with one command:
+   ```bash
+   python3 start.py
+   ```
+   It starts the backend and the frontend together, and opens the app in your browser. Their messages appear in the same terminal, marked `backend │` and `frontend │`. When both are ready, a box shows the address to open. Press `Ctrl+C` to stop both.
+
+   The launcher uses the project's virtual environment if it finds one (`art_exhibitor/` in the project root or in `backend/`), so you don't need to activate it. If something is missing (the backend's packages, `npm install` in `frontend`, or a port already taken), it says so and doesn't start.
+
+2. Interact with the application via the browser. To open the Control Panel, move the mouse (or tap the screen) and click the gear button in the top-right corner, or press `S`. The button and the cursor fade out after 3 seconds without activity, leaving only the artwork. Wallets, display settings and collections are saved by the backend, so they're still there after a reload or restart.
+
+3. **Using a phone as a remote** (optional): on a phone, the app shows only the Control Panel, full screen, so you can change wallets, settings and collections while the artwork plays on another screen. The phone must be on the same Wi-Fi network as the computer running the app.
+   1. Start the app in remote mode:
+      ```bash
+      python3 start.py --remote
+      ```
+   2. When it's ready, the launcher prints the address to open on the phone (e.g. `http://192.168.1.86:3000`) and a QR code you can scan with the phone's camera.
+
+   If the page doesn't open: check that the phone isn't on a guest network (these often block devices from reaching each other), turn off any VPN on the phone, and check that the computer's firewall allows incoming connections for Python and Node. If the page opens but shows no wallets, the backend isn't reachable from the phone. See [backend/README.md](backend/README.md#editing-from-other-devices-eg-a-phone).
+
+   There's no login: anyone on the network can change the setup. The IP address can change when the computer reconnects to the Wi-Fi: restart the launcher to see the new one.
+
+4. **Starting the servers by hand** (optional, e.g. to restart only one of them):
+   - Backend, with the virtual environment activated:
      ```bash
      cd backend
-     python -m src.application.app
+     python -m src.application.app                           # this computer only
+     ART_EXHIBITOR_REMOTE=1 python -m src.application.app    # also phones on the same Wi-Fi
      ```
-
-2. **Frontend**:
-   - Navigate to the `frontend` directory and start the development server:
+   - Frontend:
      ```bash
      cd frontend
      npm start
      ```
 
-3. Interact with the application via the browser. To open the Control Panel, move the mouse (or tap the screen) and click the gear button in the top-right corner, or press `S`. The button and the cursor fade out after 3 seconds without activity, leaving only the artwork. Wallets, display settings and collections are saved by the backend, so they're still there after a reload or restart.
-
    The frontend calls the backend on port `5001` of the same host it was opened from. To use another address, start it with `REACT_APP_API_URL=http://<host>:<port> npm start`.
-
-4. **Using a phone as a remote** (optional): on a phone, the app shows only the Control Panel, full screen, so you can change wallets, settings and collections while the artwork plays on another screen. The phone must be on the same Wi-Fi network as the computer running the app.
-   1. Find the computer's IP address on the network. On a Mac: `ipconfig getifaddr en0` (e.g. `192.168.1.86`).
-   2. Start the backend so it accepts other devices. Put everything on **one line**, and replace `<IP>` with the address from step 1:
-      ```bash
-      cd backend
-      FLASK_HOST=0.0.0.0 CORS_ORIGINS="http://localhost:3000,http://<IP>:3000" python -m src.application.app
-      ```
-      The server should print `Running on http://<IP>:5001`. If it only shows `127.0.0.1`, the variables didn't reach it.
-   3. Start the frontend as usual (`npm start`). It already accepts other devices.
-   4. On the phone, open `http://<IP>:3000`, including `http://`.
-
-   If the page doesn't open: check that the phone isn't on a guest network (these often block devices from reaching each other), turn off any VPN on the phone, and check that the computer's firewall allows incoming connections for Python and Node. If the page opens but shows no wallets, the backend isn't reachable or `CORS_ORIGINS` doesn't contain the exact address you opened. See [backend/README.md](backend/README.md#editing-from-other-devices-eg-a-phone).
-
-   There's no login: anyone on the network can change the setup. The IP address can change when the computer reconnects, so check it again if the phone stops connecting.
 
 ---
 
