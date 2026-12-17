@@ -18,6 +18,7 @@ function Slideshow({
   error = null,
   interval,
   background = "#ffffff",
+  details,
   emptyMessage = DEFAULT_EMPTY_MESSAGE,
 }) {
   const dark = isDarkColor(background);
@@ -60,24 +61,30 @@ function Slideshow({
   return (
     <section
       aria-label="NFT slideshow"
-      className="flex flex-1 flex-col justify-center px-4 py-8 transition-colors duration-300"
+      className="relative flex flex-1 flex-col justify-center transition-colors duration-300"
       style={{ backgroundColor: background }}
     >
       {error && (
-        <p role="alert" className={`mb-4 text-center text-sm ${dark ? "text-red-300" : "text-red-600"}`}>
+        <p
+          role="alert"
+          className={`absolute inset-x-0 top-4 z-10 mx-auto max-w-xl px-4 text-center text-sm ${
+            dark ? "text-red-300" : "text-red-600"
+          }`}
+        >
           {error}
         </p>
       )}
       {status && (
-        <p className={`text-center text-lg ${dark ? "text-neutral-300" : "text-neutral-500"}`}>{status}</p>
+        <p className={`px-4 text-center text-lg ${dark ? "text-neutral-300" : "text-neutral-500"}`}>{status}</p>
       )}
       {!loading && items.length > 0 && (
-        <div className="mx-auto w-full max-w-5xl">
+        <div className="w-full">
           <Slider {...sliderSettings}>
             {items.map(({ key, nft, collection }, index) => (
               <NFTCard
                 key={`${collection?.id ?? "all"}:${key}:${index}`}
                 nft={nft}
+                details={details}
                 dark={dark}
                 // Full-quality originals only for the slide on screen and the next one.
                 upgrade={index === shown || index === (shown + 1) % items.length}
@@ -86,7 +93,8 @@ function Slideshow({
           </Slider>
           {counter && (
             <p
-              className={`mx-auto mt-3 max-w-md truncate text-center text-sm tabular-nums ${
+              // In the screen's bottom-right corner, clear of the artwork and its details.
+              className={`absolute bottom-[2vmin] right-[3vmin] max-w-[40vw] truncate text-[clamp(0.75rem,1.4vmin,1rem)] tabular-nums ${
                 dark ? "text-neutral-300" : "text-neutral-500"
               }`}
               aria-live="polite"

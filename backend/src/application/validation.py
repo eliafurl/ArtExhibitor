@@ -4,6 +4,8 @@ import re
 import secrets
 from typing import Dict, List
 
+from src.storage.store import DETAIL_KEYS
+
 WALLET_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
 COLLECTION_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 # Matches the frontend's nftKey(): "<lowercased contract>:<token id>".
@@ -31,7 +33,7 @@ def validate_settings(data) -> Dict:
     """Validates a partial settings update; returns the cleaned values."""
     if not isinstance(data, dict) or not data:
         raise ValidationError("Expected a JSON object with settings to change")
-    unknown = set(data) - {"interval", "background"}
+    unknown = set(data) - {"interval", "background", "details"}
     if unknown:
         raise ValidationError(f"Unknown settings: {', '.join(sorted(unknown))}")
 
@@ -49,6 +51,16 @@ def validate_settings(data) -> Dict:
         if not isinstance(background, str) or not COLOR_RE.match(background.lower()):
             raise ValidationError("background must be a color like #1e3a8a")
         cleaned["background"] = background.lower()
+    if "details" in data:
+        details = data["details"]
+        if not isinstance(details, dict) or not details:
+            raise ValidationError("details must be an object like {\"artist\": false}")
+        unknown_details = set(details) - set(DETAIL_KEYS)
+        if unknown_details:
+            raise ValidationError(f"Unknown details: {', '.join(sorted(map(str, unknown_details)))}")
+        if not all(isinstance(on, bool) for on in details.values()):
+            raise ValidationError("Each detail must be true or false")
+        cleaned["details"] = dict(details)
     return cleaned
 
 

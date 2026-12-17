@@ -23,7 +23,8 @@ def to_http_url(url: str) -> str:
 
 class NFTMetadata:
     def __init__(self, name: str, description: str, image_url: str, contract_address: str, token_id: str,
-                 original_image_url: str = ""):
+                 original_image_url: str = "", collection_slug: str = "", collection_name: str = "",
+                 artist: str = "", date: str = ""):
         self.name = name
         self.description = description
         self.image_url = image_url
@@ -31,6 +32,14 @@ class NFTMetadata:
         self.token_id = token_id
         # The creator's own file, used by the frontend when OpenSea's copy fails to load.
         self.original_image_url = original_image_url
+        # OpenSea's id for the NFT's collection; the details below come from it.
+        self.collection_slug = collection_slug
+        self.collection_name = collection_name
+        # OpenSea has no artist or mint date per NFT. The artist is the OpenSea
+        # username of the collection's owner, and the date (YYYY-MM-DD) is when the
+        # collection was created. Both are empty when unknown.
+        self.artist = artist
+        self.date = date
 
     @staticmethod
     def from_api_response(data: dict):
@@ -47,6 +56,7 @@ class NFTMetadata:
             contract_address=data.get("contract") or "",
             token_id=str(data.get("identifier") or ""),
             original_image_url=to_http_url(data.get("original_image_url") or ""),
+            collection_slug=data.get("collection") or "",
         )
 
     def to_dict(self):
@@ -58,4 +68,7 @@ class NFTMetadata:
             "original_image_url": self.original_image_url,
             "contract_address": self.contract_address,
             "token_id": self.token_id,
+            "artist": self.artist,
+            "collection_name": self.collection_name,
+            "date": self.date,
         }

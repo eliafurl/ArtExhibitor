@@ -311,4 +311,27 @@ describe("ControlPanel Component", () => {
     renderPanel({ wallets: ["0x123"] });
     expect(screen.getByRole("list")).toHaveClass("max-h-[40vh]");
   });
+
+  test("switches NFT details on and off from the Display tab", () => {
+    const { onUpdateSettings } = renderPanel({
+      details: { title: true, artist: true, description: false, collection: true, date: true },
+    });
+    openDisplayTab();
+
+    expect(screen.getByText("Shown next to each artwork: 4 of 5.")).toBeInTheDocument();
+    const description = screen.getByRole("switch", { name: "Description" });
+    expect(description).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("switch", { name: "Artist" })).toHaveAttribute("aria-checked", "true");
+
+    fireEvent.click(description);
+    expect(onUpdateSettings).toHaveBeenLastCalledWith({
+      details: { title: true, artist: true, description: true, collection: true, date: true },
+    });
+  });
+
+  test("says when only the artwork is shown", () => {
+    renderPanel({ details: { title: false, artist: false, description: false, collection: false, date: false } });
+    openDisplayTab();
+    expect(screen.getByText("Only the artwork is shown.")).toBeInTheDocument();
+  });
 });

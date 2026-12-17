@@ -33,7 +33,17 @@ class TestStore(unittest.TestCase):
         self.assertEqual(self.store.get_settings(), DEFAULT_SETTINGS)
         self.store.update_settings({"interval": 5000})
         self.assertEqual(self.store.update_settings({"background": "#000000"}),
-                         {"interval": 5000, "background": "#000000"})
+                         {**DEFAULT_SETTINGS, "interval": 5000, "background": "#000000"})
+
+    def test_details_update_one_at_a_time(self):
+        self.store.update_settings({"details": {"date": False}})
+        details = self.store.update_settings({"details": {"title": False}})["details"]
+        self.assertEqual(details, {**DEFAULT_SETTINGS["details"], "title": False, "date": False})
+
+    def test_details_missing_from_a_saved_setup_use_their_default(self):
+        with self.store._lock, self.store._db:
+            self.store._db.execute("INSERT INTO settings (key, value) VALUES ('details', '{\"date\": false}')")
+        self.assertEqual(self.store.get_settings()["details"], {**DEFAULT_SETTINGS["details"], "date": False})
 
     # collections
     def test_create_and_list_collections_in_order(self):

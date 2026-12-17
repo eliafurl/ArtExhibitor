@@ -26,6 +26,7 @@ class TestSettings(unittest.TestCase):
     def test_accepts_partial_updates_and_lowercases_colors(self):
         self.assertEqual(validate_settings({"interval": 5000}), {"interval": 5000})
         self.assertEqual(validate_settings({"background": "#1E3A8A"}), {"background": "#1e3a8a"})
+        self.assertEqual(validate_settings({"details": {"date": False}}), {"details": {"date": False}})
 
     def test_rejects_bad_values(self):
         for bad in [
@@ -33,6 +34,7 @@ class TestSettings(unittest.TestCase):
             {"interval": 500}, {"interval": 3_600_001}, {"interval": "5000"}, {"interval": True}, {"interval": 1.5},
             {"background": "red"}, {"background": "#fff"}, {"background": 0},
             {"volume": 3},
+            {"details": {}}, {"details": []}, {"details": {"price": True}}, {"details": {"date": "no"}},
         ]:
             with self.subTest(bad=bad), self.assertRaises(ValidationError):
                 validate_settings(bad)

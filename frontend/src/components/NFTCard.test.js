@@ -44,4 +44,44 @@ describe("NFTCard Component", () => {
     expect(image.getAttribute("srcset")).toContain("?w=2000 2000w");
     expect(image.getAttribute("srcset")).not.toContain("3000w");
   });
+
+  const fullNFT = {
+    name: "Midnight",
+    artist: "Guido_D",
+    description: "Dedicated to my Papà.",
+    collection_name: "Editions x Guido",
+    date: "2022-02-03",
+    image_url: "m.png",
+  };
+
+  test("shows every detail by default, with the year of the date", () => {
+    render(<NFTCard nft={fullNFT} />);
+
+    expect(screen.getByRole("heading", { name: "Midnight" })).toBeInTheDocument();
+    expect(screen.getByText("Guido_D")).toBeInTheDocument();
+    expect(screen.getByText("Dedicated to my Papà.")).toBeInTheDocument();
+    // Landscape and portrait screens place the collection and year differently.
+    expect(screen.getByText("Editions x Guido")).toBeInTheDocument();
+    expect(screen.getByText("2022")).toBeInTheDocument();
+    expect(screen.getByText("Editions x Guido · 2022")).toBeInTheDocument();
+  });
+
+  test("leaves out the details that are switched off", () => {
+    render(<NFTCard nft={fullNFT} details={{ description: false, date: false, artist: false }} />);
+
+    expect(screen.getByRole("heading", { name: "Midnight" })).toBeInTheDocument();
+    expect(screen.queryByText("Guido_D")).not.toBeInTheDocument();
+    expect(screen.queryByText("Dedicated to my Papà.")).not.toBeInTheDocument();
+    expect(screen.queryByText(/2022/)).not.toBeInTheDocument();
+    // Once for landscape screens, once for portrait ones.
+    expect(screen.getAllByText("Editions x Guido")).toHaveLength(2);
+  });
+
+  test("shows only the artwork when every detail is off", () => {
+    const off = { title: false, artist: false, description: false, collection: false, date: false };
+    const { container } = render(<NFTCard nft={fullNFT} details={off} />);
+
+    expect(container.querySelector("figcaption")).toBeNull();
+    expect(screen.getByAltText("Midnight")).toBeInTheDocument();
+  });
 });

@@ -7,8 +7,9 @@ const OPENSEA_CDN_HOST = "i2c.seadn.io";
 // the creator's original file, loaded in the background (see ArtworkImage).
 const WIDTHS = [640, 1000, 1500, 2000];
 const DEFAULT_WIDTH = 1000;
-// The slideshow is at most 64rem (1024px) wide.
-const DEFAULT_SIZES = "(max-width: 1024px) 100vw, 1024px";
+// On a portrait screen the artwork can be as wide as the screen; on a landscape
+// one, the details panel takes about a third of the width.
+const DEFAULT_SIZES = "(orientation: portrait) 100vw, 70vw";
 
 const withWidth = (url, width) => {
   const sized = new URL(url.href);

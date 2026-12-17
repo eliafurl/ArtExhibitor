@@ -1,6 +1,7 @@
 import logging
 import time
 import requests
+from urllib.parse import quote
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +43,14 @@ class APIClient:
             logger.warning("Stopped paginating %s after %d pages", wallet, self.MAX_PAGES)
 
         return {"nfts": nfts}
+
+    def get_collection(self, slug: str) -> dict:
+        """Fetch a collection by its slug: its name, owner address and creation date."""
+        return self._get(f"{self.base_url}/collections/{quote(slug, safe='')}", {})
+
+    def get_account(self, address: str) -> dict:
+        """Fetch an OpenSea account: its username, among others."""
+        return self._get(f"{self.base_url}/accounts/{quote(address, safe='')}", {})
 
     def _get(self, url: str, params: dict) -> dict:
         """GET a single page, retrying on rate limits (429) and timeouts."""
