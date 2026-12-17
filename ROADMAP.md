@@ -20,6 +20,13 @@ The backend loads each wallet's NFTs from OpenSea once and keeps them in memory 
 - Refresh the NFT lists regularly, for example every hour.
 - Add a "Refresh" button in the Wallets tab to update them right away.
 
+### 7. Show changes from the phone on the display right away
+
+When the setup is changed from the phone (wallets, settings, collections), the display only picks it up at its next check, which happens every 15 seconds. So a change can take up to 15 seconds to appear.
+
+- Have the backend tell the display about a change as soon as it's saved, for example with Server-Sent Events, instead of the display asking every 15 seconds.
+- Keep the 15-second check as a fallback for when the connection drops.
+
 ## Done
 
 - **Collections, saved setup and editing from other devices** ([#7](https://github.com/eliafurl/ArtExhibitor/pull/7)): collections of NFTs from any wallet, played one after another. Wallets, settings and collections are saved by the backend. Changes made on another device show up within about 15 seconds.
