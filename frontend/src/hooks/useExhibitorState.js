@@ -16,8 +16,9 @@ import {
   setCollectionEnabled,
   updateCollection as updateCollectionLocal,
 } from "../utils/collections";
+import { ALL_DETAILS } from "../utils/details";
 
-export const DEFAULT_SETTINGS = { interval: 3000, background: "#ffffff" };
+export const DEFAULT_SETTINGS = { interval: 3000, background: "#ffffff", details: ALL_DETAILS };
 // Typing an interval or dragging the color picker saves once the user pauses.
 export const SETTINGS_SAVE_DELAY_MS = 500;
 // How often to check for changes made on another device (e.g. a phone).

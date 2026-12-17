@@ -34,6 +34,15 @@ class TestAPIClient(unittest.TestCase):
         )
 
     @patch("requests.get")
+    def test_get_collection_and_account(self, mock_get):
+        mock_get.return_value = Mock(status_code=200, json=lambda: {"name": "Col"})
+
+        self.assertEqual(self.api_client.get_collection("a slug/x"), {"name": "Col"})
+        self.assertEqual(mock_get.call_args.args[0], "https://api.opensea.io/api/v2/collections/a%20slug%2Fx")
+        self.api_client.get_account("0xabc")
+        self.assertEqual(mock_get.call_args.args[0], "https://api.opensea.io/api/v2/accounts/0xabc")
+
+    @patch("requests.get")
     def test_get_assets_follows_pagination(self, mock_get):
         mock_get.side_effect = [
             page([{"identifier": "1"}, {"identifier": "2"}], next_cursor="cursor-2"),

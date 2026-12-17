@@ -9,6 +9,7 @@ import {
   updateCollectionAPI,
   updateSettingsAPI,
 } from "../services/api";
+import { ALL_DETAILS } from "../utils/details";
 
 jest.mock("../services/api", () => ({
   errorMessage: jest.requireActual("../services/api").errorMessage,
@@ -62,7 +63,7 @@ describe("loading", () => {
   test("loads wallets, settings and collections", async () => {
     const { result } = await setup();
     expect(result.current.wallets).toEqual(["0xW1"]);
-    expect(result.current.settings).toEqual({ interval: 5000, background: "#000000" });
+    expect(result.current.settings).toEqual({ interval: 5000, background: "#000000", details: ALL_DETAILS });
     expect(result.current.collections).toEqual([night, day]);
     expect(result.current.notice).toBeNull();
   });
@@ -74,7 +75,7 @@ describe("loading", () => {
     await waitFor(() =>
       expect(result.current.notice).toBe("Couldn't load your saved setup: The server can't be reached")
     );
-    expect(result.current.settings).toEqual({ interval: 3000, background: "#ffffff" });
+    expect(result.current.settings).toEqual({ interval: 3000, background: "#ffffff", details: ALL_DETAILS });
   });
 });
 
@@ -131,7 +132,7 @@ describe("settings", () => {
     act(() => result.current.updateSettings({ background: "#111111" }));
     act(() => result.current.updateSettings({ interval: 7000 }));
 
-    expect(result.current.settings).toEqual({ interval: 7000, background: "#111111" });
+    expect(result.current.settings).toEqual({ interval: 7000, background: "#111111", details: ALL_DETAILS });
     expect(updateSettingsAPI).not.toHaveBeenCalled();
 
     await act(async () => jest.advanceTimersByTime(SETTINGS_SAVE_DELAY_MS));
@@ -288,7 +289,7 @@ describe("syncing with other devices", () => {
 
     await nextCheck();
     expect(result.current.wallets).toEqual(["0xW1", "0xW2"]);
-    expect(result.current.settings).toEqual({ interval: 9000, background: "#ffffff" });
+    expect(result.current.settings).toEqual({ interval: 9000, background: "#ffffff", details: ALL_DETAILS });
     expect(result.current.collections).toEqual([{ ...day, enabled: true }]);
   });
 

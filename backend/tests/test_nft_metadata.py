@@ -51,6 +51,17 @@ class TestNFTMetadata(unittest.TestCase):
         self.assertEqual(metadata.original_image_url, "https://ipfs.io/ipfs/bafyabc/1.png")
         self.assertEqual(metadata.to_dict()["original_image_url"], "https://ipfs.io/ipfs/bafyabc/1.png")
 
+    def test_keeps_the_collection_slug_and_exports_the_details(self):
+        metadata = NFTMetadata.from_api_response({"collection": "editionsxguido"})
+        self.assertEqual(metadata.collection_slug, "editionsxguido")
+
+        metadata.collection_name, metadata.artist, metadata.date = "Editions x Guido", "Guido_D", "2022-02-03"
+        exported = metadata.to_dict()
+        self.assertEqual(exported["collection_name"], "Editions x Guido")
+        self.assertEqual(exported["artist"], "Guido_D")
+        self.assertEqual(exported["date"], "2022-02-03")
+        self.assertNotIn("collection_slug", exported)
+
 
 class TestToHttpUrl(unittest.TestCase):
     def test_ipfs_links_use_a_gateway(self):

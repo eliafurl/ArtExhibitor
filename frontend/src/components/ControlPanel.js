@@ -4,6 +4,7 @@ import CollectionsTab from "./CollectionsTab";
 import { Button, ConfirmRow, focusRing, FullScreenContext, IconButton, Row, RowList, StatusLine, textField } from "./ui";
 import CollectionEditor from "./CollectionEditor";
 import { nextCollectionName } from "../utils/collections";
+import { ALL_DETAILS, DETAILS } from "../utils/details";
 
 export const MIN_INTERVAL_SECONDS = 1;
 
@@ -33,6 +34,7 @@ function ControlPanel({
   wallets,
   interval,
   background,
+  details = ALL_DETAILS,
   collections = [],
   walletNFTs = [],
   nftsLoading = false,
@@ -68,7 +70,8 @@ function ControlPanel({
     ? // The page itself. While editing, exactly one screen tall: the NFT grid
       // scrolls and the Save button stays in view.
       `flex flex-col bg-panel ${editing ? "h-[100dvh]" : "min-h-[100dvh]"}`
-    : `fixed inset-0 z-50 flex items-start justify-center px-6 ${editing ? "pt-20" : "pt-[15vh]"}`;
+    : // Scrolls when the panel is taller than a short screen.
+      `fixed inset-0 z-50 flex items-start justify-center overflow-y-auto px-6 pb-6 ${editing ? "pt-20" : "pt-[15vh]"}`;
   const panel = fullScreen
     ? // As wide as the desktop dialog at most (e.g. a phone held sideways); the
       // collection editor uses the full width for more tiles per row.
@@ -160,7 +163,12 @@ function ControlPanel({
                   />
                 )}
                 {tab === "display" && (
-                  <DisplayTab interval={interval} background={background} onUpdateSettings={onUpdateSettings} />
+                  <DisplayTab
+                    interval={interval}
+                    background={background}
+                    details={details}
+                    onUpdateSettings={onUpdateSettings}
+                  />
                 )}
                 {tab === "collections" && (
                   <CollectionsTab
@@ -284,7 +292,7 @@ function WalletStatus({ group, loading }) {
   );
 }
 
-function DisplayTab({ interval, background, onUpdateSettings }) {
+function DisplayTab({ interval, background, details, onUpdateSettings }) {
   // Keep the raw text so the field can be cleared or edited freely.
   const [secondsInput, setSecondsInput] = useState(String(interval / 1000));
   // Follow changes made elsewhere (e.g. on a phone), unless the field already shows that value.
@@ -340,6 +348,48 @@ function DisplayTab({ interval, background, onUpdateSettings }) {
       <p id="interval-help" role={valid ? undefined : "alert"} className={valid ? "sr-only" : "mt-3 text-sm text-red-300"}>
         Enter at least {MIN_INTERVAL_SECONDS} second.
       </p>
+
+      <DetailSwitches details={details} onChange={(next) => onUpdateSettings({ details: next })} />
+    </div>
+  );
+}
+
+/** A switch per NFT detail shown next to the artwork. */
+function DetailSwitches({ details, onChange }) {
+  const current = { ...ALL_DETAILS, ...details };
+  const count = DETAILS.filter(({ key }) => current[key]).length;
+
+  return (
+    <div className="mt-8 flex w-full flex-col items-center">
+      <h3 id="details-heading" className="text-lg font-medium">
+        Details
+      </h3>
+      <StatusLine>
+        {count === 0 ? "Only the artwork is shown." : `Shown next to each artwork: ${count} of ${DETAILS.length}.`}
+      </StatusLine>
+      <ul aria-labelledby="details-heading" className="mt-4 grid w-full grid-cols-1 gap-2 px-1 sm:grid-cols-2">
+        {DETAILS.map(({ key, label }) => (
+          <li key={key}>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={current[key]}
+              onClick={() => onChange({ ...current, [key]: !current[key] })}
+              className={`flex w-full items-center gap-3 rounded-2xl bg-white/5 px-4 py-2.5 text-left text-lg transition hover:bg-white/10 ${focusRing}`}
+            >
+              <span className="min-w-0 flex-1">{label}</span>
+              <span
+                aria-hidden="true"
+                className={`flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-chrome p-[3px] transition ${
+                  current[key] ? "justify-end bg-chrome" : "justify-start"
+                }`}
+              >
+                <span className={`h-[18px] w-[18px] rounded-full ${current[key] ? "bg-panel" : "bg-chrome"}`} />
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

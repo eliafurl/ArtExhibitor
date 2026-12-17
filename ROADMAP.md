@@ -4,11 +4,6 @@ Planned improvements for Art Exhibitor. Each one is developed on its own branch 
 
 ## Planned
 
-### 2. More NFT details on the slideshow
-
-- Show the artist and other details, such as the description and the NFT's collection.
-- Each detail can be switched on or off in the Display tab.
-
 ### 3. Play animated and video NFTs
 
 Some NFTs have a video version (MP4s of 4–110 MB on OpenSea); today only their still preview is shown.
@@ -17,16 +12,6 @@ Some NFTs have a video version (MP4s of 4–110 MB on OpenSea); today only their
 - Keep a video slide on screen until its video ends, instead of moving on after the interval.
 - Add an on/off setting in the Display tab, for slow connections.
 - Have the backend pass the video link to the frontend (it's dropped today).
-
-### 4. Bigger artwork on the display
-
-Make the artwork as large as possible while keeping a calm, gallery-like feel. Today:
-
-- the image is capped at 65% of the screen height and 1024 px wide;
-- the title and counter sit below the image and take up space;
-- the slideshow has padding all around.
-
-Ideas: size the image to the space a slimmer caption leaves, let wide artworks use the full width, move the caption or fade it out when idle, and keep a margin around the art. Best designed together with item 2, since more details need room on screen.
 
 ### 5. Keep NFT lists up to date
 
@@ -43,3 +28,4 @@ The backend loads each wallet's NFTs from OpenSea once and keeps them in memory 
 - **Image fallback, placeholder and 4K size** ([#10](https://github.com/eliafurl/ArtExhibitor/pull/10)): OpenSea's copy of each artwork shows first. For the slide on screen and the next one, the creator's original file (full quality) is downloaded in the background and swapped in once it has loaded. If OpenSea's copy fails, the original is tried, then an "Image unavailable" placeholder is shown instead of a broken image.
 - **Phone as a remote** ([#12](https://github.com/eliafurl/ArtExhibitor/pull/12)): on a phone, the Control Panel fills the screen and the slideshow isn't loaded. Collection names are no longer cut short, and the collection editor shows 2–3 artworks per row.
 - **One-command launcher** ([#13](https://github.com/eliafurl/ArtExhibitor/pull/13)): `python3 start.py` starts the backend and the frontend together and stops both with Ctrl+C. `python3 start.py --remote` also opens the app to phones on the same Wi-Fi, and prints the address to open, with a QR code. The backend's new remote mode accepts any private network address, so no IP address has to be typed.
+- **NFT details and bigger artwork** (#PR): the artwork fills the screen beside a details panel (artist, title, description, collection and year): to the right of the art on a landscape screen, below it on a portrait one. Each detail can be switched on or off in the Display tab. OpenSea has no artist or mint date per NFT, so the artist is the OpenSea username of the collection's owner and the date is the year the collection was created.

@@ -12,7 +12,13 @@ from typing import Dict, List, Optional
 
 SCHEMA_VERSION = 1
 
-DEFAULT_SETTINGS = {"interval": 3000, "background": "#ffffff"}
+# The NFT details shown next to the artwork, each switched on or off.
+DETAIL_KEYS = ("title", "artist", "description", "collection", "date")
+DEFAULT_SETTINGS = {
+    "interval": 3000,
+    "background": "#ffffff",
+    "details": {key: True for key in DETAIL_KEYS},
+}
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS wallets (
@@ -82,9 +88,15 @@ class Store:
         with self._lock:
             rows = self._db.execute("SELECT key, value FROM settings").fetchall()
         stored = {r["key"]: json.loads(r["value"]) for r in rows}
-        return {**DEFAULT_SETTINGS, **{k: v for k, v in stored.items() if k in DEFAULT_SETTINGS}}
+        settings = {**DEFAULT_SETTINGS, **{k: v for k, v in stored.items() if k in DEFAULT_SETTINGS}}
+        # Details added in a later version start with their default.
+        settings["details"] = {**DEFAULT_SETTINGS["details"], **settings["details"]}
+        return settings
 
     def update_settings(self, changes: Dict) -> Dict:
+        """Saves `changes`. "details" may name only the details that change."""
+        if "details" in changes:
+            changes = {**changes, "details": {**self.get_settings()["details"], **changes["details"]}}
         with self._lock, self._db:
             self._db.executemany(
                 "INSERT INTO settings (key, value) VALUES (?, ?) "

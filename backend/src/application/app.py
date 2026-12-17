@@ -146,7 +146,7 @@ def get_settings() -> Response:
 
 @app.route('/api/settings', methods=['PATCH'])
 def update_settings() -> Response:
-    """Partial update, e.g. {"interval": 5000} or {"background": "#000000"}."""
+    """Partial update, e.g. {"interval": 5000}, {"background": "#000000"} or {"details": {"date": false}}."""
     return jsonify(_store.update_settings(validate_settings(_json_body()))), 200
 
 

@@ -10,6 +10,9 @@ from src.storage.store import Store
 WALLET = "0x" + "ab" * 20
 OTHER_WALLET = "0x" + "cd" * 20
 
+ALL_DETAILS = {"title": True, "artist": True, "description": True, "collection": True, "date": True}
+
+
 
 class StateApiTestCase(unittest.TestCase):
     def setUp(self):
@@ -38,7 +41,7 @@ class TestState(StateApiTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json, {
             "wallets": [WALLET],
-            "settings": {"interval": 3000, "background": "#ffffff"},
+            "settings": {"interval": 3000, "background": "#ffffff", "details": ALL_DETAILS},
             "collections": [{"id": "c1", "name": "Night", "enabled": False, "items": ["0xa:1"]}],
         })
 
@@ -93,12 +96,20 @@ class TestWallets(StateApiTestCase):
 
 class TestSettings(StateApiTestCase):
     def test_get_and_patch_settings(self):
-        self.assertEqual(self.client.get("/api/settings").json, {"interval": 3000, "background": "#ffffff"})
+        self.assertEqual(self.client.get("/api/settings").json,
+                         {"interval": 3000, "background": "#ffffff", "details": ALL_DETAILS})
 
         response = self.client.patch("/api/settings", json={"background": "#1E3A8A"})
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json, {"interval": 3000, "background": "#1e3a8a"})
+        self.assertEqual(response.json, {"interval": 3000, "background": "#1e3a8a", "details": ALL_DETAILS})
         self.assertEqual(self.store.get_settings()["background"], "#1e3a8a")
+
+    def test_switches_details_one_at_a_time(self):
+        self.client.patch("/api/settings", json={"details": {"date": False}})
+        response = self.client.patch("/api/settings", json={"details": {"artist": False}})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["details"], {**ALL_DETAILS, "artist": False, "date": False})
 
     def test_rejects_invalid_settings(self):
         response = self.client.patch("/api/settings", json={"interval": 10})
