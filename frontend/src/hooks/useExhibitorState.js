@@ -29,6 +29,7 @@ export const DEFAULT_SETTINGS = {
   textSize: DEFAULT_SIZE,
   paused: false,
   showPosition: true,
+  videos: true,
 };
 // Typing an interval or dragging the color picker saves once the user pauses.
 export const SETTINGS_SAVE_DELAY_MS = 500;

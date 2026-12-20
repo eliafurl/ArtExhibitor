@@ -62,6 +62,24 @@ class TestNFTMetadata(unittest.TestCase):
         self.assertEqual(exported["date"], "2022-02-03")
         self.assertNotIn("collection_slug", exported)
 
+    def test_keeps_the_video_link_of_animated_nfts(self):
+        video = "https://raw2.seadn.io/ethereum/0xabc/def/1.mp4"
+        metadata = NFTMetadata.from_api_response({
+            "display_animation_url": video,
+            "original_animation_url": "https://arweave.net/abc",
+        })
+        self.assertEqual(metadata.video_url, video)
+        self.assertEqual(metadata.to_dict()["video_url"], video)
+
+    def test_leaves_out_animations_that_are_not_videos(self):
+        for url in [None, "", "https://generator.artblocks.io/0xabc/1", "https://raw2.seadn.io/0xabc/model.glb",
+                    "https://raw2.seadn.io/0xabc/index.html?file=a.mp4"]:
+            with self.subTest(url=url):
+                metadata = NFTMetadata.from_api_response({"display_animation_url": url})
+                self.assertEqual(metadata.video_url, "")
+        upper = "https://example.com/clip.MP4?v=2"
+        self.assertEqual(NFTMetadata.from_api_response({"display_animation_url": upper}).video_url, upper)
+
 
 class TestToHttpUrl(unittest.TestCase):
     def test_ipfs_links_use_a_gateway(self):

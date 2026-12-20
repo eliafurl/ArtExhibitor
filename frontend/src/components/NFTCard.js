@@ -1,5 +1,6 @@
 import React from "react";
 import ArtworkImage from "./ArtworkImage";
+import ArtworkVideo from "./ArtworkVideo";
 import { ALL_DETAILS, DEFAULT_SIZE } from "../utils/details";
 
 // The panel's share of the screen: its width beside the artwork on a landscape screen,
@@ -30,6 +31,9 @@ const TEXT_SCALES = { small: 0.8, medium: 1, large: 1.35 };
  * artwork; on a portrait screen it sits below it, in two columns.
  *
  * Sizes follow the screen (vmin), so the layout looks the same on any display.
+ *
+ * With `video` (the props of ArtworkVideo: active, onEnded, …), an animated NFT
+ * plays its video in place of the still image.
  */
 function NFTCard({
   nft,
@@ -38,6 +42,7 @@ function NFTCard({
   textSize = DEFAULT_SIZE,
   dark = false,
   upgrade = false,
+  video = null,
 }) {
   const panel = PANEL_SIZES[panelSize] ?? PANEL_SIZES[DEFAULT_SIZE];
   const show = { ...ALL_DETAILS, ...details };
@@ -54,14 +59,18 @@ function NFTCard({
   return (
     <figure className="flex h-[100dvh] w-full flex-col landscape:flex-row">
       <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center p-[5vmin]">
-        <ArtworkImage
-          nft={nft}
-          alt={nft.name || "NFT Image"}
-          dark={dark}
-          upgrade={upgrade}
-          className="h-full w-full object-contain"
-          placeholderClassName="aspect-square max-h-full w-full max-w-[60vmin]"
-        />
+        {video ? (
+          <ArtworkVideo nft={nft} alt={nft.name || "NFT video"} className="h-full w-full object-contain" {...video} />
+        ) : (
+          <ArtworkImage
+            nft={nft}
+            alt={nft.name || "NFT Image"}
+            dark={dark}
+            upgrade={upgrade}
+            className="h-full w-full object-contain"
+            placeholderClassName="aspect-square max-h-full w-full max-w-[60vmin]"
+          />
+        )}
       </div>
 
       {hasText && (

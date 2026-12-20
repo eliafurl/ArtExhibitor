@@ -11,7 +11,7 @@ WALLET = "0x" + "ab" * 20
 OTHER_WALLET = "0x" + "cd" * 20
 
 ALL_DETAILS = {"title": True, "artist": True, "description": True, "collection": True, "date": True}
-MEDIUM = {"panelSize": "medium", "textSize": "medium", "paused": False, "showPosition": True}
+MEDIUM = {"panelSize": "medium", "textSize": "medium", "paused": False, "showPosition": True, "videos": True}
 
 
 

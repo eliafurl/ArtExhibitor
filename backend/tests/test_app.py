@@ -26,6 +26,7 @@ class TestApp(unittest.TestCase):
             collection_name="Test Collection",
             artist="artist_1",
             date="2022-02-03",
+            video_url="https://raw2.seadn.io/ethereum/0xabc/1.mp4",
         )
         # Mock ArtExhibitor's get_nfts method
         mock_art_exhibitor.get_nfts.return_value = [mock_nft]
@@ -52,6 +53,7 @@ class TestApp(unittest.TestCase):
                     "artist": "artist_1",
                     "collection_name": "Test Collection",
                     "date": "2022-02-03",
+                    "video_url": "https://raw2.seadn.io/ethereum/0xabc/1.mp4",
                 }
             ],
         )

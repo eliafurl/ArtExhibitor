@@ -1,4 +1,9 @@
+from urllib.parse import urlparse
+
 IPFS_GATEWAY = "https://ipfs.io/ipfs/"
+# The kinds of file a browser plays in a <video> element. OpenSea's animation link
+# can also be a web page (generative art) or a 3D model, which the slideshow can't show.
+VIDEO_EXTENSIONS = (".mp4", ".webm", ".mov", ".m4v")
 ARWEAVE_GATEWAY = "https://arweave.net/"
 
 
@@ -21,10 +26,18 @@ def to_http_url(url: str) -> str:
     return url
 
 
+def video_url(url: str) -> str:
+    """Return `url` if it links to a video file, else an empty string."""
+    if not url:
+        return ""
+    path = urlparse(url).path.lower()
+    return url if path.endswith(VIDEO_EXTENSIONS) else ""
+
+
 class NFTMetadata:
     def __init__(self, name: str, description: str, image_url: str, contract_address: str, token_id: str,
                  original_image_url: str = "", collection_slug: str = "", collection_name: str = "",
-                 artist: str = "", date: str = ""):
+                 artist: str = "", date: str = "", video_url: str = ""):
         self.name = name
         self.description = description
         self.image_url = image_url
@@ -40,6 +53,9 @@ class NFTMetadata:
         # collection was created. Both are empty when unknown.
         self.artist = artist
         self.date = date
+        # OpenSea's copy of the NFT's video (MP4, often tens of MB), for animated
+        # NFTs; empty for still images and for animations that aren't video files.
+        self.video_url = video_url
 
     @staticmethod
     def from_api_response(data: dict):
@@ -57,6 +73,7 @@ class NFTMetadata:
             token_id=str(data.get("identifier") or ""),
             original_image_url=to_http_url(data.get("original_image_url") or ""),
             collection_slug=data.get("collection") or "",
+            video_url=video_url(data.get("display_animation_url") or ""),
         )
 
     def to_dict(self):
@@ -71,4 +88,5 @@ class NFTMetadata:
             "artist": self.artist,
             "collection_name": self.collection_name,
             "date": self.date,
+            "video_url": self.video_url,
         }

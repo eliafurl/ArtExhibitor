@@ -93,6 +93,7 @@ function App() {
       panelSize={settings.panelSize}
       textSize={settings.textSize}
       showPosition={settings.showPosition}
+      videos={settings.videos}
       collections={collections}
       walletNFTs={walletNFTs}
       nftsLoading={nftsLoading}
@@ -155,6 +156,7 @@ function App() {
           textSize={settings.textSize}
           paused={settings.paused}
           showPosition={settings.showPosition}
+          videos={settings.videos}
           emptyMessage={
             collectionsEnabled
               ? "The enabled collections have no NFTs available right now."

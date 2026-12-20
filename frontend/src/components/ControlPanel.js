@@ -52,6 +52,7 @@ function ControlPanel({
   panelSize = DEFAULT_SIZE,
   textSize = DEFAULT_SIZE,
   showPosition = true,
+  videos = true,
   collections = [],
   walletNFTs = [],
   nftsLoading = false,
@@ -192,6 +193,7 @@ function ControlPanel({
                     panelSize={panelSize}
                     textSize={textSize}
                     showPosition={showPosition}
+                    videos={videos}
                     onUpdateSettings={onUpdateSettings}
                   />
                 )}
@@ -364,7 +366,7 @@ function WalletStatus({ group, loading }) {
   );
 }
 
-function DisplayTab({ interval, background, details, panelSize, textSize, showPosition, onUpdateSettings }) {
+function DisplayTab({ interval, background, details, panelSize, textSize, showPosition, videos, onUpdateSettings }) {
   // Keep the raw text so the field can be cleared or edited freely.
   const [secondsInput, setSecondsInput] = useState(String(interval / 1000));
   // Follow changes made elsewhere (e.g. on a phone), unless the field already shows that value.
@@ -419,6 +421,12 @@ function DisplayTab({ interval, background, details, panelSize, textSize, showPo
           <SwitchRow checked={showPosition} onChange={(on) => onUpdateSettings({ showPosition: on })}>
             Corner text
             <span className="block text-sm text-white/60">Collection, NFT number and “Paused”, bottom right</span>
+          </SwitchRow>
+        </li>
+        <li>
+          <SwitchRow checked={videos} onChange={(on) => onUpdateSettings({ videos: on })}>
+            Videos
+            <span className="block text-sm text-white/60">Animated NFTs play their video. Off: their still image</span>
           </SwitchRow>
         </li>
       </ul>
