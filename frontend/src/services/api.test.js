@@ -7,6 +7,7 @@ import {
   errorMessage,
   fetchNFTsAPI,
   fetchStateAPI,
+  refreshNFTsAPI,
   removeWalletAPI,
   updateCollectionAPI,
   updateSettingsAPI,
@@ -28,6 +29,13 @@ describe("API Service", () => {
 
     expect(await fetchStateAPI()).toEqual(saved);
     expect(axios.get).toHaveBeenCalledWith("http://localhost:5001/api/state");
+  });
+
+  test("refreshNFTsAPI asks for a refresh and returns the wallets that failed", async () => {
+    axios.post.mockResolvedValueOnce({ data: { failed: ["0xabc"] } });
+
+    expect(await refreshNFTsAPI()).toEqual({ failed: ["0xabc"] });
+    expect(axios.post).toHaveBeenCalledWith("http://localhost:5001/api/refresh");
   });
 
   test("fetchNFTsAPI makes a GET request and returns data", async () => {

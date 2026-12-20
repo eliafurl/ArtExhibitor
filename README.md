@@ -89,7 +89,7 @@ Welcome to the Art Exhibitor project! This application retrieves and displays NF
 
    The launcher uses the project's virtual environment if it finds one (`art_exhibitor/` in the project root or in `backend/`), so you don't need to activate it. If something is missing (the backend's packages, `npm install` in `frontend`, or a port already taken), it says so and doesn't start.
 
-2. Interact with the application via the browser. To open the Control Panel, move the mouse (or tap the screen) and click the gear button in the top-right corner, or press `S`. The button and the cursor fade out after 3 seconds without activity, leaving only the artwork. Wallets, display settings and collections are saved by the backend, so they're still there after a reload or restart.
+2. Interact with the application via the browser. To open the Control Panel, move the mouse (or tap the screen) and click the gear button in the top-right corner, or press `S`. The button and the cursor fade out after 3 seconds without activity, leaving only the artwork. Wallets, display settings and collections are saved by the backend, so they're still there after a reload or restart. The NFT lists are fetched again every hour, or with the Refresh button in the Wallets tab, to follow what you buy and sell.
 
 3. **Using a phone as a remote** (optional): on a phone, the app shows only the Control Panel, full screen, so you can change wallets, settings and collections while the artwork plays on another screen. The phone must be on the same Wi-Fi network as the computer running the app.
    1. Start the app in remote mode:

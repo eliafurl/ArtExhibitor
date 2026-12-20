@@ -46,7 +46,58 @@ class TestState(StateApiTestCase):
             "settings": {"interval": 3000, "background": "#ffffff", "details": ALL_DETAILS, **MEDIUM},
             "collections": [{"id": "c1", "name": "Night", "enabled": False, "items": ["0xa:1"]}],
             "showNow": None,
+            "nftsVersion": self.exhibitor.nfts_version,
         })
+
+
+class TestRefresh(StateApiTestCase):
+    def setUp(self):
+        super().setUp()
+        self.client.post("/api/wallets", json={"address": WALLET})
+
+    def version(self):
+        return self.client.get("/api/state").json["nftsVersion"]
+
+    def test_refresh_fetches_the_lists_again_and_changes_the_version(self):
+        before = self.version()
+        self.exhibitor.fetcher.fetch_nfts.return_value = [NFTMetadata("New", "", "y.png", "0xb", "2")]
+
+        response = self.client.post("/api/refresh")
+
+        self.assertEqual((response.status_code, response.json), (200, {"failed": []}))
+        self.assertEqual(self.client.get(f"/api/nfts?wallet={WALLET}").json[0]["name"], "New")
+        self.assertNotEqual(self.version(), before)
+
+    def test_the_version_stays_when_nothing_changed(self):
+        before = self.version()
+        self.client.post("/api/refresh")
+        self.assertEqual(self.version(), before)
+
+    def test_a_failed_wallet_is_reported_and_keeps_its_nfts(self):
+        self.exhibitor.fetcher.fetch_nfts.side_effect = RuntimeError("OpenSea down")
+        with self.assertLogs("src.application.art_exhibitor", level="WARNING"):
+            response = self.client.post("/api/refresh")
+        self.assertEqual((response.status_code, response.json), (200, {"failed": [WALLET]}))
+        self.assertEqual(self.client.get(f"/api/nfts?wallet={WALLET}").json[0]["name"], "Art")
+
+    def run_regular_refresh(self, times):
+        """Runs the background refresh `times` times, without waiting. Returns the announcements made."""
+        stop = MagicMock()
+        stop.wait.side_effect = [False] * times + [True]
+        with patch.object(app_module, "_changes") as changes:
+            app_module.refresh_regularly(stop)
+        stop.wait.assert_called_with(60 * 60)
+        return changes.publish.call_count
+
+    def test_the_regular_refresh_announces_only_real_changes(self):
+        self.assertEqual(self.run_regular_refresh(2), 0)
+        self.exhibitor.fetcher.fetch_nfts.return_value = []
+        self.assertEqual(self.run_regular_refresh(2), 1)
+
+    def test_the_regular_refresh_goes_on_after_a_failure(self):
+        self.exhibitor.fetcher.fetch_nfts.side_effect = [RuntimeError("OpenSea down"), []]
+        with self.assertLogs("src.application.art_exhibitor", level="WARNING"):
+            self.assertEqual(self.run_regular_refresh(2), 1)
 
 
 class TestEvents(StateApiTestCase):

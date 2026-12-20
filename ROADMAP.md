@@ -13,13 +13,6 @@ Some NFTs have a video version (MP4s of 4–110 MB on OpenSea); today only their
 - Add an on/off setting in the Display tab, for slow connections.
 - Have the backend pass the video link to the frontend (it's dropped today).
 
-### 5. Keep NFT lists up to date
-
-The backend loads each wallet's NFTs from OpenSea once and keeps them in memory until it restarts. A newly bought or sold NFT only shows up after a restart.
-
-- Refresh the NFT lists regularly, for example every hour.
-- Add a "Refresh" button in the Wallets tab to update them right away.
-
 ## Done
 
 - **Collections, saved setup and editing from other devices** ([#7](https://github.com/eliafurl/ArtExhibitor/pull/7)): collections of NFTs from any wallet, played one after another. Wallets, settings and collections are saved by the backend. Changes made on another device show up within about 15 seconds.
@@ -33,3 +26,4 @@ The backend loads each wallet's NFTs from OpenSea once and keeps them in memory 
 - **Size of the NFT details and their text** ([#16](https://github.com/eliafurl/ArtExhibitor/pull/16)): the Display tab has a panel size (how much of the screen the details take) and a separate text size, each small, medium or large.
 - **Show a chosen NFT right now** ([#17](https://github.com/eliafurl/ArtExhibitor/pull/17)): the Control Panel's Play tab lists the NFTs being played. Choosing one, also from the phone, shows it on the display straight away for a full interval, then the show continues from there. When the setup changes, the display now stays on the NFT it was showing.
 - **Order of the NFTs in a collection** ([#18](https://github.com/eliafurl/ArtExhibitor/pull/18)): the collection editor has an Order view, where each NFT moves by dragging it, also on a phone, or with up and down buttons. The order is kept on later edits, and newly added NFTs go at the end, in the order they were chosen.
+- **NFT lists kept up to date** ([#19](https://github.com/eliafurl/ArtExhibitor/pull/19)): the backend fetches each wallet's NFTs again every hour, and right away with the Refresh button in the Wallets tab. Open pages show the new lists without a reload. If OpenSea can't be reached, the NFTs already loaded stay.

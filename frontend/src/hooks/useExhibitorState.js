@@ -5,6 +5,7 @@ import {
   deleteCollectionAPI,
   errorMessage,
   fetchStateAPI,
+  refreshNFTsAPI,
   removeWalletAPI,
   showNowAPI,
   subscribeToChanges,
@@ -55,6 +56,8 @@ export function useExhibitorState() {
   const [notice, setNotice] = useState(null);
   // The latest request to jump to an NFT: { id, key, collection }, or null.
   const [jump, setJump] = useState(null);
+  // Changes when the backend finds that a wallet's NFTs changed.
+  const [nftsVersion, setNftsVersion] = useState(null);
 
   // Settings are saved with a short delay; these track what is saved and pending.
   const savedSettings = useRef(DEFAULT_SETTINGS); // last values the backend confirmed
@@ -105,6 +108,7 @@ export function useExhibitorState() {
       .then((state) => {
         if (cancelled || !state) return;
         if (lastJumpId.current === undefined) noteJump(state.showNow);
+        setNftsVersion(state.nftsVersion ?? null);
         const tracked = Array.isArray(state.wallets) ? state.wallets : [];
         // Merge, so wallets added before the request finished aren't lost.
         setWallets((prev) => [...tracked, ...prev.filter((w) => !tracked.some((t) => sameWallet(t, w)))]);
@@ -137,6 +141,7 @@ export function useExhibitorState() {
         if (!state || number < lastApplied.current) return;
         lastApplied.current = number;
         noteJump(state.showNow);
+        setNftsVersion(state.nftsVersion ?? null);
         const busy =
           localVersion.current !== startedAt || queues.current.size > 0 || saveTimer.current !== null;
         if (busy) return; // the next check will catch up
@@ -216,6 +221,19 @@ export function useExhibitorState() {
       });
       report(`Couldn't remove ${wallet}`, error);
     }
+  };
+
+  /** Fetches the NFT lists again. Resolves to whether every wallet could be refreshed. */
+  const refreshNFTs = async () => {
+    try {
+      const { failed } = await refreshNFTsAPI();
+      await sync();
+      if (failed.length === 0) return true;
+      setNotice(`Couldn't refresh the NFTs of ${failed.join(", ")}`);
+    } catch (error) {
+      report("Couldn't refresh the NFTs", error);
+    }
+    return false;
   };
 
   // ---- settings (debounced) ------------------------------------------------------
@@ -346,6 +364,8 @@ export function useExhibitorState() {
     wallets,
     settings,
     collections,
+    nftsVersion,
+    refreshNFTs,
     jump,
     showNow,
     notice,

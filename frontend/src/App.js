@@ -30,6 +30,8 @@ function App() {
     wallets,
     settings,
     collections,
+    nftsVersion,
+    refreshNFTs,
     jump,
     showNow,
     notice,
@@ -49,7 +51,7 @@ function App() {
   const remote = useMediaQuery(REMOTE_QUERY);
 
   // NFT data is loaded once here and shared by the slideshow and the Control Panel.
-  const { walletNFTs, loading: nftsLoading, error: nftsError } = useWalletNFTs(wallets);
+  const { walletNFTs, loading: nftsLoading, error: nftsError } = useWalletNFTs(wallets, nftsVersion);
   // With no collection enabled, every NFT is shown.
   const playlist = useMemo(() => buildPlaylist(walletNFTs, collections), [walletNFTs, collections]);
   const collectionsEnabled = collections.some((c) => c.enabled);
@@ -80,6 +82,7 @@ function App() {
       fullScreen={remote}
       onAddWallet={addWallet}
       onRemoveWallet={removeWallet}
+      onRefreshNFTs={refreshNFTs}
       onUpdateSettings={updateSettings}
       onClose={remote ? undefined : closePanel}
       wallets={wallets}

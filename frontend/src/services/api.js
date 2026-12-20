@@ -34,7 +34,7 @@ const request = (label, fn) =>
 
 // ---- state -----------------------------------------------------------------------
 
-/** { wallets, settings, collections } saved on the backend. */
+/** { wallets, settings, collections } saved on the backend, plus showNow and nftsVersion. */
 export const fetchStateAPI = () =>
   request("Error loading saved setup", () => axios.get(`${BASE_URL}/api/state`)).then((r) => r.data);
 
@@ -57,6 +57,10 @@ export const fetchNFTsAPI = (wallet) =>
   request("Error fetching NFTs", () => axios.get(`${BASE_URL}/api/nfts`, { params: { wallet } })).then(
     (r) => r.data
   );
+
+/** Fetches every wallet's NFTs from OpenSea again; resolves to { failed: [wallet, …] }. */
+export const refreshNFTsAPI = () =>
+  request("Error refreshing NFTs", () => axios.post(`${BASE_URL}/api/refresh`)).then((r) => r.data);
 
 /** Adds a wallet; resolves to { address } as the backend tracks it. */
 export const addWalletAPI = (address) =>
