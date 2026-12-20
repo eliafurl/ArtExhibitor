@@ -33,7 +33,7 @@ def validate_settings(data) -> Dict:
     """Validates a partial settings update; returns the cleaned values."""
     if not isinstance(data, dict) or not data:
         raise ValidationError("Expected a JSON object with settings to change")
-    unknown = set(data) - {"interval", "background", "details", "panelSize", "textSize", "paused"}
+    unknown = set(data) - {"interval", "background", "details", "panelSize", "textSize", "paused", "showPosition"}
     if unknown:
         raise ValidationError(f"Unknown settings: {', '.join(sorted(unknown))}")
 
@@ -66,10 +66,11 @@ def validate_settings(data) -> Dict:
             if data[key] not in SIZES:
                 raise ValidationError(f"{key} must be one of: {', '.join(SIZES)}")
             cleaned[key] = data[key]
-    if "paused" in data:
-        if not isinstance(data["paused"], bool):
-            raise ValidationError("paused must be true or false")
-        cleaned["paused"] = data["paused"]
+    for key in ("paused", "showPosition"):
+        if key in data:
+            if not isinstance(data[key], bool):
+                raise ValidationError(f"{key} must be true or false")
+            cleaned[key] = data[key]
     return cleaned
 
 

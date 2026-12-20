@@ -24,6 +24,8 @@ DEFAULT_SETTINGS = {
     "textSize": "medium",
     # Paused from the Play tab: the display stays on the NFT it shows.
     "paused": False,
+    # The text in the bottom-right corner: collection, position and "Paused".
+    "showPosition": True,
 }
 
 _SCHEMA = """

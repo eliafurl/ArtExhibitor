@@ -13,6 +13,7 @@ const DEFAULT_EMPTY_MESSAGE = "No NFTs found. Add a wallet to get started.";
  * so the slideshow and the collection editor share the same NFT data.
  * A new `jump` ({ key, collection }) shows that NFT now, then the show goes on from it.
  * While `paused`, the slide on screen stays; playing again gives it a full interval.
+ * `showPosition` shows the collection, position and pause status in the corner.
  */
 function Slideshow({
   items = [],
@@ -25,6 +26,7 @@ function Slideshow({
   textSize,
   jump = null,
   paused = false,
+  showPosition = true,
   emptyMessage = DEFAULT_EMPTY_MESSAGE,
 }) {
   const dark = isDarkColor(background);
@@ -139,7 +141,7 @@ function Slideshow({
               />
             ))}
           </Slider>
-          {counter && (
+          {showPosition && counter && (
             <p
               // In the screen's bottom-right corner, clear of the artwork and its details.
               className={`absolute bottom-[2vmin] right-[3vmin] max-w-[40vw] truncate text-[clamp(0.75rem,1.4vmin,1rem)] tabular-nums ${

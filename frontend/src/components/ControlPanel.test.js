@@ -349,6 +349,16 @@ describe("ControlPanel Component", () => {
     });
   });
 
+  test("hides and shows the corner text from the Display tab", () => {
+    const { onUpdateSettings } = renderPanel({ showPosition: true });
+    openDisplayTab();
+
+    const corner = screen.getByRole("switch", { name: /Corner text/ });
+    expect(corner).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(corner);
+    expect(onUpdateSettings).toHaveBeenLastCalledWith({ showPosition: false });
+  });
+
   test("sets the size of the details panel and of its text separately", () => {
     const { onUpdateSettings } = renderPanel({ panelSize: "small" });
     openDisplayTab();
