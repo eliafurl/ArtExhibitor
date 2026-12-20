@@ -1,6 +1,7 @@
 import React, { useContext, useMemo, useState } from "react";
 import ArtworkImage from "./ArtworkImage";
-import { focusRing, FullScreenContext, StatusLine } from "./ui";
+import { PauseIcon, PlayIcon } from "./icons";
+import { Button, focusRing, FullScreenContext, StatusLine } from "./ui";
 
 const THUMBNAIL = { widths: [256, 512], defaultWidth: 256, sizes: "176px" };
 
@@ -16,8 +17,11 @@ function groupPlaylist(playlist) {
   return [...groups.values()];
 }
 
-/** The NFTs being played; choosing one shows it on the display right away. */
-function PlayTab({ playlist, loading, onShowNow }) {
+/**
+ * Plays or pauses the slideshow, and lists the NFTs being played: choosing one shows
+ * it on the display right away (and keeps it there while paused).
+ */
+function PlayTab({ playlist, loading, paused = false, onSetPaused, onShowNow }) {
   const fullScreen = useContext(FullScreenContext);
   const groups = useMemo(() => groupPlaylist(playlist), [playlist]);
   const [sent, setSent] = useState(null); // name of the NFT last sent to the display
@@ -33,9 +37,20 @@ function PlayTab({ playlist, loading, onShowNow }) {
 
   return (
     <div>
-      <div aria-live="polite">
+      <div className="flex justify-center">
+        <Button variant="primary" icon={paused ? PlayIcon : PauseIcon} onClick={() => onSetPaused(!paused)}>
+          {paused ? "Play" : "Pause"}
+        </Button>
+      </div>
+      <div aria-live="polite" className="mt-4">
         <StatusLine>
-          {sent ? `“${sent}” sent to the display. The show continues from there.` : "Choose an NFT to show it now."}
+          {sent
+            ? paused
+              ? `“${sent}” is on the display. The show is paused.`
+              : `“${sent}” sent to the display. The show continues from there.`
+            : paused
+              ? "Paused. Choose an NFT to show it."
+              : "Choose an NFT to show it now."}
         </StatusLine>
       </div>
       <div className={`mt-5 px-1 py-1 ${fullScreen ? "" : "max-h-[50vh] overflow-y-auto"}`}>

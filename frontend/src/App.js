@@ -39,6 +39,7 @@ function App() {
     addWallet,
     removeWallet,
     updateSettings,
+    setPaused,
     createCollection,
     updateCollection,
     renameCollection,
@@ -95,6 +96,8 @@ function App() {
       walletNFTs={walletNFTs}
       nftsLoading={nftsLoading}
       playlist={playlist}
+      paused={settings.paused}
+      onSetPaused={setPaused}
       onShowNow={showNow}
       onCreateCollection={createCollection}
       onUpdateCollection={updateCollection}
@@ -149,6 +152,7 @@ function App() {
           details={settings.details}
           panelSize={settings.panelSize}
           textSize={settings.textSize}
+          paused={settings.paused}
           emptyMessage={
             collectionsEnabled
               ? "The enabled collections have no NFTs available right now."

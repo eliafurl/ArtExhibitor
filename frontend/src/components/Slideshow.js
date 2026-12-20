@@ -12,6 +12,7 @@ const DEFAULT_EMPTY_MESSAGE = "No NFTs found. Add a wallet to get started.";
  * Displays a playlist (see utils/playlist.js). Loading is handled by the caller,
  * so the slideshow and the collection editor share the same NFT data.
  * A new `jump` ({ key, collection }) shows that NFT now, then the show goes on from it.
+ * While `paused`, the slide on screen stays; playing again gives it a full interval.
  */
 function Slideshow({
   items = [],
@@ -23,6 +24,7 @@ function Slideshow({
   panelSize,
   textSize,
   jump = null,
+  paused = false,
   emptyMessage = DEFAULT_EMPTY_MESSAGE,
 }) {
   const dark = isDarkColor(background);
@@ -64,6 +66,12 @@ function Slideshow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jump]);
 
+  // react-slick doesn't always follow a change of its autoplay setting by itself.
+  useEffect(() => {
+    if (paused) sliderRef.current?.slickPause();
+    else sliderRef.current?.slickPlay();
+  }, [paused]);
+
   const sliderSettings = {
     // Dots don't scale to large collections; a counter is shown instead.
     dots: false,
@@ -72,7 +80,7 @@ function Slideshow({
     speed: 500,
     slidesToShow: 1,
     slidesToScroll: 1,
-    autoplay: true,
+    autoplay: !paused,
     autoplaySpeed: interval,
     // react-slick pauses on hover by default, and its hover area is the whole
     // slider row. An exhibit should keep the set pace wherever the mouse rests.
@@ -94,7 +102,7 @@ function Slideshow({
   const shown = Math.min(current, items.length - 1);
   const { collectionName, position, total } = slidePosition(items, shown);
   const count = total > 1 ? `${position} / ${total}` : null;
-  const counter = [collectionName, count].filter(Boolean).join(" · ");
+  const counter = [collectionName, count, paused && "Paused"].filter(Boolean).join(" · ");
 
   return (
     <section

@@ -22,6 +22,8 @@ DEFAULT_SETTINGS = {
     "details": {key: True for key in DETAIL_KEYS},
     "panelSize": "medium",
     "textSize": "medium",
+    # Paused from the Play tab: the display stays on the NFT it shows.
+    "paused": False,
 }
 
 _SCHEMA = """
