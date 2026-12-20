@@ -6,6 +6,7 @@ import {
   errorMessage,
   fetchStateAPI,
   removeWalletAPI,
+  subscribeToChanges,
   updateCollectionAPI,
   updateSettingsAPI,
 } from "../services/api";
@@ -21,7 +22,8 @@ import { ALL_DETAILS } from "../utils/details";
 export const DEFAULT_SETTINGS = { interval: 3000, background: "#ffffff", details: ALL_DETAILS };
 // Typing an interval or dragging the color picker saves once the user pauses.
 export const SETTINGS_SAVE_DELAY_MS = 500;
-// How often to check for changes made on another device (e.g. a phone).
+// Changes made on another device (e.g. a phone) are announced by the backend. This check
+// is the fallback for when that connection is down.
 export const SYNC_INTERVAL_MS = 15000;
 
 // Ethereum addresses are case-insensitive, so compare them lowercased.
@@ -104,13 +106,20 @@ export function useExhibitorState() {
   // ---- sync with other devices -----------------------------------------------------
 
   // The backend holds the truth; adopt it unless this device has unsaved changes.
+  const syncCount = useRef(0);
+  const lastApplied = useRef(0);
   const sync = useCallback(() => {
     const startedAt = localVersion.current;
+    syncCount.current += 1;
+    const number = syncCount.current;
     return fetchStateAPI()
       .then((state) => {
         const busy =
           localVersion.current !== startedAt || queues.current.size > 0 || saveTimer.current !== null;
         if (busy || !state) return; // the next check will catch up
+        // Answers can arrive out of order; never replace a newer one with an older one.
+        if (number < lastApplied.current) return;
+        lastApplied.current = number;
         if (Array.isArray(state.wallets)) setWallets(keepIfSame(state.wallets));
         if (state.settings) {
           savedSettings.current = { ...savedSettings.current, ...state.settings };
@@ -124,15 +133,18 @@ export function useExhibitorState() {
   }, []);
 
   useEffect(() => {
-    const timer = setInterval(() => {
+    const syncIfVisible = () => {
       if (document.visibilityState !== "hidden") sync();
-    }, SYNC_INTERVAL_MS);
+    };
+    const unsubscribe = subscribeToChanges(syncIfVisible);
+    const timer = setInterval(syncIfVisible, SYNC_INTERVAL_MS);
     // Catch up straight away when the page becomes visible again.
     const onVisible = () => {
       if (document.visibilityState === "visible") sync();
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
+      unsubscribe();
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };

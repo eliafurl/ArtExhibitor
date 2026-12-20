@@ -46,6 +46,24 @@ class TestState(StateApiTestCase):
         })
 
 
+class TestEvents(StateApiTestCase):
+    def test_a_saved_change_is_announced(self):
+        stream = self.client.get("/api/events")
+        self.addCleanup(stream.close)
+        self.assertEqual(stream.mimetype, "text/event-stream")
+        self.client.patch("/api/settings", json={"interval": 4000})
+        next(stream.response)
+        self.assertIn("event: change", str(next(stream.response)))
+
+    def test_reads_and_refused_changes_are_not_announced(self):
+        with patch.object(app_module._changes, "publish") as publish:
+            self.client.get("/api/state")
+            self.client.patch("/api/settings", json={"interval": 1})
+            publish.assert_not_called()
+            self.client.patch("/api/settings", json={"interval": 4000})
+            publish.assert_called_once()
+
+
 class TestWallets(StateApiTestCase):
     def test_add_wallet_fetches_then_stores_it(self):
         response = self.client.post("/api/wallets", json={"address": WALLET})

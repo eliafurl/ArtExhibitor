@@ -15,6 +15,7 @@ import {
 jest.mock("./services/api", () => ({
   errorMessage: jest.requireActual("./services/api").errorMessage,
   fetchStateAPI: jest.fn(),
+  subscribeToChanges: () => () => {},
   fetchNFTsAPI: jest.fn(),
   addWalletAPI: jest.fn(),
   removeWalletAPI: jest.fn(),

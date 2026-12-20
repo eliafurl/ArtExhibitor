@@ -98,7 +98,7 @@ Welcome to the Art Exhibitor project! This application retrieves and displays NF
       ```
    2. When it's ready, the launcher prints the address to open on the phone (e.g. `http://192.168.1.86:3000`) and a QR code you can scan with the phone's camera.
 
-   If the page doesn't open: check that the phone isn't on a guest network (these often block devices from reaching each other), turn off any VPN on the phone, and check that the computer's firewall allows incoming connections for Python and Node. If the page opens but shows no wallets, the backend isn't reachable from the phone. See [backend/README.md](backend/README.md#editing-from-other-devices-eg-a-phone).
+   If the page doesn't open: check that the phone isn't on a guest network (these often block devices from reaching each other), turn off any VPN on the phone and on the computer, and check that the computer's firewall allows incoming connections for Python and Node. If the page opens but shows no wallets, the backend isn't reachable from the phone. See [backend/README.md](backend/README.md#editing-from-other-devices-eg-a-phone).
 
    There's no login: anyone on the network can change the setup. The IP address can change when the computer reconnects to the Wi-Fi: restart the launcher to see the new one.
 

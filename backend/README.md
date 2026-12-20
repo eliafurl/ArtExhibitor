@@ -154,6 +154,9 @@ Everything the frontend needs on load, in one request:
 }
 ```
 
+### `GET /api/events`
+A [Server-Sent Events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events) stream that stays open and sends a `change` event each time the setup is saved. The event has no data: reload `/api/state` to get the new setup.
+
 ### `GET /api/`
 
 Health check. Returns the plain-text body `ArtExhibitor is running!` with status `200`.
