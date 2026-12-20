@@ -20,6 +20,28 @@ The backend loads each wallet's NFTs from OpenSea once and keeps them in memory 
 - Refresh the NFT lists regularly, for example every hour.
 - Add a "Refresh" button in the Wallets tab to update them right away.
 
+### 8. Choose the size of the NFT details and their text
+
+The details beside the artwork have one fixed size, for the panel and for the text.
+
+- Add a panel size to the Display tab (small, medium, large), which decides how much of the screen the details take from the artwork.
+- Add a separate text size (small, medium, large), for screens seen from close up or from across the room.
+- Keep today's look as the medium size, and save both with the other display settings.
+
+### 9. Show a chosen NFT right now
+
+The slideshow only moves forward in order, so seeing a particular NFT means waiting for its turn.
+
+- Let the user pick an NFT from the ones being played, in the Control Panel and so also from the phone.
+- The display jumps to it straight away, keeps it for a full interval, then continues with the NFTs that follow it.
+
+### 10. Reorder the NFTs in a collection
+
+A collection plays in the order of the wallets and their NFTs, whatever order they were picked in.
+
+- Let the user change the order in the collection editor: by dragging, also on a phone, and with move up / move down buttons.
+- Keep the chosen order when the collection is edited later; newly added NFTs go at the end.
+
 ## Done
 
 - **Collections, saved setup and editing from other devices** ([#7](https://github.com/eliafurl/ArtExhibitor/pull/7)): collections of NFTs from any wallet, played one after another. Wallets, settings and collections are saved by the backend. Changes made on another device show up within about 15 seconds.
