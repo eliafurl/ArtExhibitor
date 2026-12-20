@@ -18,3 +18,17 @@ Object.defineProperty(window, "matchMedia", {
       dispatchEvent: jest.fn(),
     })),
   });
+// jsdom doesn't play media: play() resolves at once and pause() does nothing.
+// Tests fire the video events (playing, ended, error) themselves.
+Object.defineProperty(window.HTMLMediaElement.prototype, "play", {
+  configurable: true,
+  writable: true,
+  value: function play() {
+    return Promise.resolve();
+  },
+});
+Object.defineProperty(window.HTMLMediaElement.prototype, "pause", {
+  configurable: true,
+  writable: true,
+  value: function pause() {},
+});

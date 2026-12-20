@@ -281,6 +281,22 @@ describe("App Component", () => {
     expect(within(slideshow).queryByText("1 / 2")).not.toBeInTheDocument();
   });
 
+  test("shows animated NFTs as still images when videos are off", async () => {
+    fetchStateAPI.mockResolvedValue(state(["0xW1"]));
+    fetchNFTsAPI.mockResolvedValue([
+      { name: "Loop", image_url: "l.png", video_url: "https://raw2.seadn.io/l.mp4", contract_address: "0xa", token_id: "1" },
+    ]);
+    render(<App />);
+    const slideshow = screen.getByRole("region", { name: "NFT slideshow" });
+    expect(await within(slideshow).findByLabelText("Loop")).toHaveAttribute("src", "https://raw2.seadn.io/l.mp4");
+
+    openPanel();
+    fireEvent.click(screen.getByRole("tab", { name: "Display" }));
+    fireEvent.click(screen.getByRole("switch", { name: /Videos/ }));
+    expect(within(slideshow).getByAltText("Loop")).toHaveAttribute("src", "l.png");
+    expect(slideshow.querySelector("video")).toBeNull();
+  });
+
   describe("Refresh", () => {
     const start = async () => {
       fetchStateAPI.mockResolvedValue(state(["0xW1"], { nftsVersion: "v1" }));

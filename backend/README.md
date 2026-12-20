@@ -183,10 +183,13 @@ Returns the NFTs owned by `wallet`. If the wallet isn't tracked yet, it's fetche
     "description": "…",
     "image_url": "https://i2c.seadn.io/ethereum/…",
     "contract_address": "0x244cd893da409ef84addce7cfe49a3b9ddbc70c2",
-    "token_id": "1"
+    "token_id": "1",
+    "video_url": ""
   }
 ]
 ```
+
+The example is shortened. `video_url` links to OpenSea's MP4 of an animated NFT, and is empty when the NFT has no video file.
 
 | Status | Meaning |
 |--------|---------|
@@ -224,7 +227,7 @@ Fetches the NFTs of every wallet again, now (the server also does this every hou
 
 ### `GET /api/settings`, `PATCH /api/settings`
 
-`GET` returns `{"interval": 3000, "background": "#ffffff", …, "paused": false}`. `paused` stops the slideshow on the NFT it shows, and `showPosition: false` hides the text in its bottom-right corner (collection, position and "Paused"). `PATCH` changes any subset, e.g. `{"interval": 5000}`, and returns all settings.
+`GET` returns `{"interval": 3000, "background": "#ffffff", …, "paused": false}`. `paused` stops the slideshow on the NFT it shows, and `showPosition: false` hides the text in its bottom-right corner (collection, position and "Paused"). `videos: false` shows animated NFTs as their still image instead of playing their video. `PATCH` changes any subset, e.g. `{"interval": 5000}`, and returns all settings.
 
 ### `POST /api/show-now`
 Asks the displays to jump to an NFT: `{"key": "0x244c…70c2:1", "collection": "col-night"}` (`collection` is `null` or left out when no collection is playing). Returns the request with a new `id`, which is also `showNow` in `/api/state` until the next request or a restart.

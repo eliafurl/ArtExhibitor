@@ -26,6 +26,8 @@ DEFAULT_SETTINGS = {
     "paused": False,
     # The text in the bottom-right corner: collection, position and "Paused".
     "showPosition": True,
+    # Animated NFTs play their video; off, they show their still image (for slow connections).
+    "videos": True,
 }
 
 _SCHEMA = """

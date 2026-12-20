@@ -359,6 +359,16 @@ describe("ControlPanel Component", () => {
     expect(onUpdateSettings).toHaveBeenLastCalledWith({ showPosition: false });
   });
 
+  test("turns videos off and on from the Display tab", () => {
+    const { onUpdateSettings } = renderPanel({ videos: false });
+    openDisplayTab();
+
+    const videos = screen.getByRole("switch", { name: /Videos/ });
+    expect(videos).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(videos);
+    expect(onUpdateSettings).toHaveBeenLastCalledWith({ videos: true });
+  });
+
   test("sets the size of the details panel and of its text separately", () => {
     const { onUpdateSettings } = renderPanel({ panelSize: "small" });
     openDisplayTab();

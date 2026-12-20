@@ -4,14 +4,7 @@ Planned improvements for Art Exhibitor. Each one is developed on its own branch 
 
 ## Planned
 
-### 3. Play animated and video NFTs
-
-Some NFTs have a video version (MP4s of 4–110 MB on OpenSea); today only their still preview is shown.
-
-- Load only the current and next slides, since the files are large.
-- Keep a video slide on screen until its video ends, instead of moving on after the interval.
-- Add an on/off setting in the Display tab, for slow connections.
-- Have the backend pass the video link to the frontend (it's dropped today).
+Nothing planned right now.
 
 ## Done
 
@@ -29,3 +22,4 @@ Some NFTs have a video version (MP4s of 4–110 MB on OpenSea); today only their
 - **NFT lists kept up to date** ([#19](https://github.com/eliafurl/ArtExhibitor/pull/19)): the backend fetches each wallet's NFTs again every hour, and right away with the Refresh button in the Wallets tab. Open pages show the new lists without a reload. If OpenSea can't be reached, the NFTs already loaded stay.
 - **Play and pause** ([#20](https://github.com/eliafurl/ArtExhibitor/pull/20)): the Play tab has a Play / Pause button, also on the phone. While paused, the display stays on the NFT it shows, and "Paused" appears next to the counter; an NFT chosen in the Play tab is shown and stays. Pausing is saved like the other display settings.
 - **Hide the corner text** ([#21](https://github.com/eliafurl/ArtExhibitor/pull/21)): a "Corner text" switch in the Display tab shows or hides the text at the bottom right of the display (collection, NFT number and "Paused").
+- **Animated and video NFTs** ([#23](https://github.com/eliafurl/ArtExhibitor/pull/23)): NFTs with a video on OpenSea play it, muted, in place of their still image. Only the slide on screen and the next one load their video. A video slide stays until its video ends, and at least for the interval: a shorter video plays again until then. A video that hasn't started by the end of the interval, or stops loading for 30 seconds, is skipped; one that can't be played shows its still image. While paused, the video keeps playing. A "Videos" switch in the Display tab turns them off, for slow connections.
