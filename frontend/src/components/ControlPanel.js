@@ -2,7 +2,18 @@ import React, { useEffect, useRef, useState } from "react";
 import { CloseIcon, PlusIcon, TrashIcon } from "./icons";
 import CollectionsTab from "./CollectionsTab";
 import PlayTab from "./PlayTab";
-import { Button, ConfirmRow, focusRing, FullScreenContext, IconButton, Row, RowList, StatusLine, textField } from "./ui";
+import {
+  Button,
+  ChoicePills,
+  ConfirmRow,
+  focusRing,
+  FullScreenContext,
+  IconButton,
+  Row,
+  RowList,
+  StatusLine,
+  textField,
+} from "./ui";
 import CollectionEditor from "./CollectionEditor";
 import { nextCollectionName } from "../utils/collections";
 import { ALL_DETAILS, DEFAULT_SIZE, DETAILS, SIZES } from "../utils/details";
@@ -118,7 +129,7 @@ function ControlPanel({
           {editing ? (
             <>
               <p className="mb-5 mt-1 text-center text-white/70">
-                {editedCollection ? `Choose the NFTs in “${editedCollection.name}”` : "New collection"}
+                {editedCollection ? `Choose and order the NFTs in “${editedCollection.name}”` : "New collection"}
               </p>
               <CollectionEditor
                 key={editing.id ?? "new"}
@@ -415,23 +426,7 @@ function SizeRow({ label, value, onChange }) {
       <span id={`${name}-label`} className="min-w-0 flex-1 whitespace-nowrap text-lg">
         {label}
       </span>
-      <span role="radiogroup" aria-labelledby={`${name}-label`} className="flex rounded-full border-2 border-chrome p-0.5">
-        {SIZES.map(({ value: size, label: text }) => (
-          <label key={size} className="cursor-pointer">
-            <input
-              type="radio"
-              name={name}
-              value={size}
-              checked={value === size}
-              onChange={() => onChange(size)}
-              className="peer sr-only"
-            />
-            <span className="block rounded-full px-3 py-0.5 text-base text-chrome transition hover:bg-white/10 peer-checked:bg-chrome peer-checked:text-panel peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-white">
-              {text}
-            </span>
-          </label>
-        ))}
-      </span>
+      <ChoicePills name={name} labelledBy={`${name}-label`} options={SIZES} value={value} onChange={onChange} />
     </Row>
   );
 }

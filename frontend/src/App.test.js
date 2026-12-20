@@ -219,11 +219,12 @@ describe("App Component", () => {
     expect(within(slideshow).getByText("1 / 3")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("switch", { name: "Show Twilight" }));
-    expect(within(slideshow).getByText("Twilight · 1 / 2")).toBeInTheDocument();
-    // Saved in grid order: Dawn (first wallet) before Dusk.
+    // The display stays on Dawn, which it was showing: second, after Dusk.
+    expect(within(slideshow).getByText("Twilight · 2 / 2")).toBeInTheDocument();
+    // Saved in the order they were chosen, not in wallet order.
     // Read the real slides in order; the carousel also renders looping copies (.slick-cloned).
     const titles = [...slideshow.querySelectorAll(".slick-slide:not(.slick-cloned) h3")].map((h) => h.textContent);
-    expect(titles).toEqual(["Dawn", "Dusk"]);
+    expect(titles).toEqual(["Dusk", "Dawn"]);
 
     // Edit it: drop Dusk.
     fireEvent.click(screen.getByRole("button", { name: "Choose NFTs for Twilight" }));

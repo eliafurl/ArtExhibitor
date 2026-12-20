@@ -271,7 +271,7 @@ describe("ControlPanel Component", () => {
       fireEvent.click(screen.getByRole("tab", { name: "Collections" }));
       fireEvent.click(screen.getByRole("button", { name: "Choose NFTs for Morning" }));
 
-      expect(screen.getByText("Choose the NFTs in “Morning”")).toBeInTheDocument();
+      expect(screen.getByText("Choose and order the NFTs in “Morning”")).toBeInTheDocument();
       fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Early" } });
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
 

@@ -101,6 +101,37 @@ export function ConfirmRow({ question, confirmLabel, onConfirm, onCancel }) {
   );
 }
 
+/**
+ * A pill with a few choices side by side, one of them chosen. `options` is
+ * [{ value, label }, …]; name it with `label`, or `labelledBy` (an element's id).
+ */
+export function ChoicePills({ name, label, labelledBy, options, value, onChange }) {
+  return (
+    <span
+      role="radiogroup"
+      aria-label={label}
+      aria-labelledby={labelledBy}
+      className="flex rounded-full border-2 border-chrome p-0.5"
+    >
+      {options.map((option) => (
+        <label key={option.value} className="cursor-pointer">
+          <input
+            type="radio"
+            name={name}
+            value={option.value}
+            checked={value === option.value}
+            onChange={() => onChange(option.value)}
+            className="peer sr-only"
+          />
+          <span className="block rounded-full px-3 py-0.5 text-base text-chrome transition hover:bg-white/10 peer-checked:bg-chrome peer-checked:text-panel peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-white">
+            {option.label}
+          </span>
+        </label>
+      ))}
+    </span>
+  );
+}
+
 /** An on/off switch. */
 export function Switch({ checked, disabled, label, title, onChange }) {
   return (

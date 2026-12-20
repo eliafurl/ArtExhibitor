@@ -2,6 +2,7 @@ import {
   MAX_NAME_LENGTH,
   createCollection,
   deleteCollection,
+  moveItem,
   nextCollectionName,
   normalizeName,
   renameCollection,
@@ -90,5 +91,14 @@ describe("updateCollection", () => {
 describe("deleteCollection", () => {
   test("removes the matching collection", () => {
     expect(deleteCollection([col("a"), col("b")], "a").map((c) => c.id)).toEqual(["b"]);
+  });
+});
+
+describe("moveItem", () => {
+  test("moves an item up or down without changing the original", () => {
+    const items = ["a", "b", "c", "d"];
+    expect(moveItem(items, 0, 2)).toEqual(["b", "c", "a", "d"]);
+    expect(moveItem(items, 3, 1)).toEqual(["a", "d", "b", "c"]);
+    expect(items).toEqual(["a", "b", "c", "d"]);
   });
 });

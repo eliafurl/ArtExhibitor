@@ -61,3 +61,10 @@ export function updateCollection(collections, id, { name, items }) {
 export function deleteCollection(collections, id) {
   return collections.filter((c) => c.id !== id);
 }
+
+/** A copy of `items` with the one at index `from` moved to index `to`. */
+export function moveItem(items, from, to) {
+  const next = [...items];
+  next.splice(to, 0, ...next.splice(from, 1));
+  return next;
+}
