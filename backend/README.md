@@ -224,7 +224,7 @@ Fetches the NFTs of every wallet again, now (the server also does this every hou
 
 ### `GET /api/settings`, `PATCH /api/settings`
 
-`GET` returns `{"interval": 3000, "background": "#ffffff"}`. `PATCH` changes any subset, e.g. `{"interval": 5000}`, and returns all settings.
+`GET` returns `{"interval": 3000, "background": "#ffffff", …, "paused": false}`. `paused` stops the slideshow on the NFT it shows. `PATCH` changes any subset, e.g. `{"interval": 5000}`, and returns all settings.
 
 ### `POST /api/show-now`
 Asks the displays to jump to an NFT: `{"key": "0x244c…70c2:1", "collection": "col-night"}` (`collection` is `null` or left out when no collection is playing). Returns the request with a new `id`, which is also `showNow` in `/api/state` until the next request or a restart.

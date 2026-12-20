@@ -26,7 +26,7 @@ jest.mock("../services/api", () => ({
   deleteCollectionAPI: jest.fn(),
 }));
 
-const MEDIUM = { panelSize: "medium", textSize: "medium" };
+const MEDIUM = { panelSize: "medium", textSize: "medium", paused: false };
 
 const serverError = (message) => ({ response: { status: 400, data: { error: message } } });
 
@@ -126,6 +126,26 @@ describe("wallets", () => {
 
     expect(result.current.wallets).toEqual(["0xA", "0xB", "0xC"]);
     expect(result.current.notice).toBe("Couldn't remove 0xB: Disk full");
+  });
+});
+
+describe("pausing", () => {
+  test("is saved straight away, and undone if saving fails", async () => {
+    jest.useFakeTimers();
+    try {
+      const { result } = await setup();
+      act(() => result.current.setPaused(true));
+      expect(result.current.settings.paused).toBe(true);
+      await act(async () => {}); // saves are queued, so sent a moment later, not after the delay
+      expect(updateSettingsAPI).toHaveBeenCalledWith({ paused: true });
+
+      updateSettingsAPI.mockRejectedValue(serverError("down"));
+      act(() => result.current.setPaused(false));
+      await act(async () => {});
+      expect(result.current.settings.paused).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
 

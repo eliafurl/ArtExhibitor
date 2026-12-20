@@ -382,6 +382,24 @@ describe("ControlPanel Component", () => {
     expect(await screen.findByText(/“Dusk” sent to the display/)).toBeInTheDocument();
   });
 
+  test("pauses and plays from the Play tab", () => {
+    const nft = { name: "Dusk", image_url: "Dusk.png", contract_address: "0xa", token_id: "1" };
+    const onSetPaused = jest.fn();
+    const playlist = [{ key: "0xa:1", nft, collection: null }];
+    const { rerender } = render(
+      <ControlPanel wallets={[]} interval={3000} playlist={playlist} onSetPaused={onSetPaused} />
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Play" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    expect(onSetPaused).toHaveBeenLastCalledWith(true);
+
+    rerender(<ControlPanel wallets={[]} interval={3000} playlist={playlist} onSetPaused={onSetPaused} paused />);
+    expect(screen.getByText("Paused. Choose an NFT to show it.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    expect(onSetPaused).toHaveBeenLastCalledWith(false);
+  });
+
   test("the Play tab says when nothing is being played", () => {
     renderPanel();
     fireEvent.click(screen.getByRole("tab", { name: "Play" }));

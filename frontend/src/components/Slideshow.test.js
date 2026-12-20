@@ -129,6 +129,26 @@ describe("Slideshow Component", () => {
       expect(onScreen(container)).toBe("D");
     });
 
+    test("stays on the NFT while paused, then gives it a full interval", () => {
+      const { container, rerender } = render(<Slideshow items={items} interval={3000} />);
+      wait(2500);
+      rerender(<Slideshow items={items} interval={3000} paused />);
+      wait(10000);
+      expect(onScreen(container)).toBe("A");
+      expect(screen.getByText("1 / 4 · Paused")).toBeInTheDocument();
+
+      rerender(<Slideshow items={items} interval={3000} paused jump={{ id: "1", key: "0x1:C", collection: null }} />);
+      wait(10000);
+      expect(onScreen(container)).toBe("C");
+
+      rerender(<Slideshow items={items} interval={3000} />);
+      wait(2900);
+      expect(onScreen(container)).toBe("C");
+      expect(screen.getByText("3 / 4")).toBeInTheDocument();
+      wait(800);
+      expect(onScreen(container)).toBe("D");
+    });
+
     test("ignores an NFT that isn't being played", () => {
       const { container, rerender } = render(<Slideshow items={items} interval={3000} />);
       rerender(<Slideshow items={items} interval={3000} jump={{ id: "1", key: "0x1:Z", collection: null }} />);

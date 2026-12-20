@@ -27,6 +27,7 @@ export const DEFAULT_SETTINGS = {
   details: ALL_DETAILS,
   panelSize: DEFAULT_SIZE,
   textSize: DEFAULT_SIZE,
+  paused: false,
 };
 // Typing an interval or dragging the color picker saves once the user pauses.
 export const SETTINGS_SAVE_DELAY_MS = 500;
@@ -269,6 +270,13 @@ export function useExhibitorState() {
     saveTimer.current = setTimeout(flushSettings, SETTINGS_SAVE_DELAY_MS);
   };
 
+  /** Pauses or resumes the slideshow, saved straight away so the display follows at once. */
+  const setPaused = (paused) => {
+    updateSettings({ paused: Boolean(paused) });
+    clearTimeout(saveTimer.current);
+    flushSettings();
+  };
+
   // Don't drop a pending save when the app unmounts.
   useEffect(
     () => () => {
@@ -373,6 +381,7 @@ export function useExhibitorState() {
     addWallet,
     removeWallet,
     updateSettings,
+    setPaused,
     createCollection,
     updateCollection,
     renameCollection,

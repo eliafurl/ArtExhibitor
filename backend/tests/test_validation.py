@@ -27,6 +27,7 @@ class TestSettings(unittest.TestCase):
         self.assertEqual(validate_settings({"interval": 5000}), {"interval": 5000})
         self.assertEqual(validate_settings({"background": "#1E3A8A"}), {"background": "#1e3a8a"})
         self.assertEqual(validate_settings({"details": {"date": False}}), {"details": {"date": False}})
+        self.assertEqual(validate_settings({"paused": True}), {"paused": True})
         self.assertEqual(validate_settings({"panelSize": "large", "textSize": "small"}),
                          {"panelSize": "large", "textSize": "small"})
 
@@ -37,7 +38,7 @@ class TestSettings(unittest.TestCase):
             {"background": "red"}, {"background": "#fff"}, {"background": 0},
             {"volume": 3},
             {"details": {}}, {"details": []}, {"details": {"price": True}}, {"details": {"date": "no"}},
-            {"panelSize": "huge"}, {"textSize": 2}, {"textSize": None}, {"panelSize": ["small"]},
+            {"panelSize": "huge"}, {"textSize": 2}, {"paused": "yes"}, {"paused": 0}, {"textSize": None}, {"panelSize": ["small"]},
         ]:
             with self.subTest(bad=bad), self.assertRaises(ValidationError):
                 validate_settings(bad)

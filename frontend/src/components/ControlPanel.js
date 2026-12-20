@@ -55,6 +55,8 @@ function ControlPanel({
   walletNFTs = [],
   nftsLoading = false,
   playlist = [],
+  paused = false,
+  onSetPaused,
   onShowNow,
   onCreateCollection,
   onUpdateCollection,
@@ -191,7 +193,15 @@ function ControlPanel({
                     onUpdateSettings={onUpdateSettings}
                   />
                 )}
-                {tab === "play" && <PlayTab playlist={playlist} loading={nftsLoading} onShowNow={onShowNow} />}
+                {tab === "play" && (
+                  <PlayTab
+                    playlist={playlist}
+                    loading={nftsLoading}
+                    paused={paused}
+                    onSetPaused={onSetPaused}
+                    onShowNow={onShowNow}
+                  />
+                )}
                 {tab === "collections" && (
                   <CollectionsTab
                     collections={collections}
