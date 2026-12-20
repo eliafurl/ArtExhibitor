@@ -265,6 +265,22 @@ describe("App Component", () => {
     expect(within(slideshow).getByText("1 / 2")).toBeInTheDocument();
   });
 
+  test("hides the corner text from the Display tab", async () => {
+    fetchStateAPI.mockResolvedValue(state(["0xW1"]));
+    fetchNFTsAPI.mockResolvedValue([
+      { name: "Dawn", image_url: "d.png", contract_address: "0xa", token_id: "1" },
+      { name: "Dusk", image_url: "k.png", contract_address: "0xa", token_id: "2" },
+    ]);
+    render(<App />);
+    const slideshow = screen.getByRole("region", { name: "NFT slideshow" });
+    await within(slideshow).findByText("1 / 2");
+
+    openPanel();
+    fireEvent.click(screen.getByRole("tab", { name: "Display" }));
+    fireEvent.click(screen.getByRole("switch", { name: /Corner text/ }));
+    expect(within(slideshow).queryByText("1 / 2")).not.toBeInTheDocument();
+  });
+
   describe("Refresh", () => {
     const start = async () => {
       fetchStateAPI.mockResolvedValue(state(["0xW1"], { nftsVersion: "v1" }));

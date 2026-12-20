@@ -26,7 +26,7 @@ jest.mock("../services/api", () => ({
   deleteCollectionAPI: jest.fn(),
 }));
 
-const MEDIUM = { panelSize: "medium", textSize: "medium", paused: false };
+const MEDIUM = { panelSize: "medium", textSize: "medium", paused: false, showPosition: true };
 
 const serverError = (message) => ({ response: { status: 400, data: { error: message } } });
 

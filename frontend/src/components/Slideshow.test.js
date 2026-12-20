@@ -79,6 +79,11 @@ describe("Slideshow Component", () => {
     expect(screen.getByText("Solo Show")).toBeInTheDocument();
   });
 
+  test("hides the corner text when asked", () => {
+    render(<Slideshow items={[item("One"), item("Two")]} interval={3000} paused showPosition={false} />);
+    expect(screen.queryByText(/1 \/ 2/)).not.toBeInTheDocument();
+  });
+
   test("a single NFT outside collections shows no counter", () => {
     render(<Slideshow items={[item("Only")]} interval={3000} />);
     expect(screen.queryByText(/\//)).not.toBeInTheDocument();

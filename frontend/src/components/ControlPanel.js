@@ -51,6 +51,7 @@ function ControlPanel({
   details = ALL_DETAILS,
   panelSize = DEFAULT_SIZE,
   textSize = DEFAULT_SIZE,
+  showPosition = true,
   collections = [],
   walletNFTs = [],
   nftsLoading = false,
@@ -190,6 +191,7 @@ function ControlPanel({
                     details={details}
                     panelSize={panelSize}
                     textSize={textSize}
+                    showPosition={showPosition}
                     onUpdateSettings={onUpdateSettings}
                   />
                 )}
@@ -362,7 +364,7 @@ function WalletStatus({ group, loading }) {
   );
 }
 
-function DisplayTab({ interval, background, details, panelSize, textSize, onUpdateSettings }) {
+function DisplayTab({ interval, background, details, panelSize, textSize, showPosition, onUpdateSettings }) {
   // Keep the raw text so the field can be cleared or edited freely.
   const [secondsInput, setSecondsInput] = useState(String(interval / 1000));
   // Follow changes made elsewhere (e.g. on a phone), unless the field already shows that value.
@@ -413,6 +415,12 @@ function DisplayTab({ interval, background, details, panelSize, textSize, onUpda
           </span>
           <BackgroundPicker value={background} onChange={(color) => onUpdateSettings({ background: color })} />
         </Row>
+        <li>
+          <SwitchRow checked={showPosition} onChange={(on) => onUpdateSettings({ showPosition: on })}>
+            Corner text
+            <span className="block text-sm text-white/60">Collection, NFT number and “Paused”, bottom right</span>
+          </SwitchRow>
+        </li>
       </ul>
       {/* Kept in the DOM (it describes the field) but only shown when needed. */}
       <p id="interval-help" role={valid ? undefined : "alert"} className={valid ? "sr-only" : "mt-3 text-sm text-red-300"}>
@@ -425,6 +433,29 @@ function DisplayTab({ interval, background, details, panelSize, textSize, onUpda
         <SizeRow label="Text size" value={textSize} onChange={(size) => onUpdateSettings({ textSize: size })} />
       </ul>
     </div>
+  );
+}
+
+/** A whole row that switches something on or off; `children` name it. */
+function SwitchRow({ checked, onChange, children }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className={`flex w-full items-center gap-3 rounded-2xl bg-white/5 px-4 py-2.5 text-left text-lg transition hover:bg-white/10 ${focusRing}`}
+    >
+      <span className="min-w-0 flex-1">{children}</span>
+      <span
+        aria-hidden="true"
+        className={`flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-chrome p-[3px] transition ${
+          checked ? "justify-end bg-chrome" : "justify-start"
+        }`}
+      >
+        <span className={`h-[18px] w-[18px] rounded-full ${checked ? "bg-panel" : "bg-chrome"}`} />
+      </span>
+    </button>
   );
 }
 
@@ -444,23 +475,9 @@ function DetailSwitches({ details, onChange }) {
       <ul aria-labelledby="details-heading" className="mt-4 grid w-full grid-cols-1 gap-2 px-1 sm:grid-cols-2">
         {DETAILS.map(({ key, label }) => (
           <li key={key}>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={current[key]}
-              onClick={() => onChange({ ...current, [key]: !current[key] })}
-              className={`flex w-full items-center gap-3 rounded-2xl bg-white/5 px-4 py-2.5 text-left text-lg transition hover:bg-white/10 ${focusRing}`}
-            >
-              <span className="min-w-0 flex-1">{label}</span>
-              <span
-                aria-hidden="true"
-                className={`flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-chrome p-[3px] transition ${
-                  current[key] ? "justify-end bg-chrome" : "justify-start"
-                }`}
-              >
-                <span className={`h-[18px] w-[18px] rounded-full ${current[key] ? "bg-panel" : "bg-chrome"}`} />
-              </span>
-            </button>
+            <SwitchRow checked={current[key]} onChange={(on) => onChange({ ...current, [key]: on })}>
+              {label}
+            </SwitchRow>
           </li>
         ))}
       </ul>
