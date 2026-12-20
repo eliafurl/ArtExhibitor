@@ -6,6 +6,7 @@ import {
   errorMessage,
   fetchStateAPI,
   removeWalletAPI,
+  showNowAPI,
   subscribeToChanges,
   updateCollectionAPI,
   updateSettingsAPI,
@@ -52,6 +53,8 @@ export function useExhibitorState() {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [collections, setCollections] = useState([]);
   const [notice, setNotice] = useState(null);
+  // The latest request to jump to an NFT: { id, key, collection }, or null.
+  const [jump, setJump] = useState(null);
 
   // Settings are saved with a short delay; these track what is saved and pending.
   const savedSettings = useRef(DEFAULT_SETTINGS); // last values the backend confirmed
@@ -85,6 +88,15 @@ export function useExhibitorState() {
   }, []);
   const dismissNotice = useCallback(() => setNotice(null), []);
 
+  // Requests made before this page opened are old news: the first id seen is only noted.
+  const lastJumpId = useRef(undefined);
+  const noteJump = useCallback((request) => {
+    const id = request?.id ?? null;
+    const isNew = lastJumpId.current !== undefined && id !== null && id !== lastJumpId.current;
+    lastJumpId.current = id;
+    if (isNew) setJump(request);
+  }, []);
+
   // ---- load ----------------------------------------------------------------------
 
   useEffect(() => {
@@ -92,6 +104,7 @@ export function useExhibitorState() {
     fetchStateAPI()
       .then((state) => {
         if (cancelled || !state) return;
+        if (lastJumpId.current === undefined) noteJump(state.showNow);
         const tracked = Array.isArray(state.wallets) ? state.wallets : [];
         // Merge, so wallets added before the request finished aren't lost.
         setWallets((prev) => [...tracked, ...prev.filter((w) => !tracked.some((t) => sameWallet(t, w)))]);
@@ -107,7 +120,7 @@ export function useExhibitorState() {
     return () => {
       cancelled = true;
     };
-  }, [report]);
+  }, [report, noteJump]);
 
   // ---- sync with other devices -----------------------------------------------------
 
@@ -120,12 +133,13 @@ export function useExhibitorState() {
     const number = syncCount.current;
     return fetchStateAPI()
       .then((state) => {
+        // Answers can arrive out of order; never replace a newer one with an older one.
+        if (!state || number < lastApplied.current) return;
+        lastApplied.current = number;
+        noteJump(state.showNow);
         const busy =
           localVersion.current !== startedAt || queues.current.size > 0 || saveTimer.current !== null;
-        if (busy || !state) return; // the next check will catch up
-        // Answers can arrive out of order; never replace a newer one with an older one.
-        if (number < lastApplied.current) return;
-        lastApplied.current = number;
+        if (busy) return; // the next check will catch up
         if (Array.isArray(state.wallets)) setWallets(keepIfSame(state.wallets));
         if (state.settings) {
           savedSettings.current = { ...savedSettings.current, ...state.settings };
@@ -136,7 +150,7 @@ export function useExhibitorState() {
       .catch(() => {
         // Offline for a moment: keep showing what we have. Already logged.
       });
-  }, []);
+  }, [noteJump]);
 
   useEffect(() => {
     const syncIfVisible = () => {
@@ -155,6 +169,21 @@ export function useExhibitorState() {
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [sync]);
+
+  // ---- show an NFT now -------------------------------------------------------------
+
+  /** Asks every display to jump to an NFT; they hear about it from the backend. */
+  const showNow = (key, collectionId) =>
+    showNowAPI(key, collectionId).then(
+      () => {
+        sync();
+        return true;
+      },
+      (error) => {
+        report("Couldn't show the NFT", error);
+        return false;
+      }
+    );
 
   // ---- wallets -------------------------------------------------------------------
 
@@ -317,6 +346,8 @@ export function useExhibitorState() {
     wallets,
     settings,
     collections,
+    jump,
+    showNow,
     notice,
     dismissNotice,
     addWallet,

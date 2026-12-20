@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import Slideshow from "./Slideshow";
 import { clearPreloadCache } from "../utils/preloadImage";
 
@@ -107,5 +107,49 @@ describe("Slideshow Component", () => {
     } finally {
       global.Image = RealImage;
     }
+  });
+
+  describe("moving around the playlist", () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+    const wait = (ms) => act(() => jest.advanceTimersByTime(ms));
+    const onScreen = (container) => container.querySelector(".slick-current h3").textContent;
+    const items = ["A", "B", "C", "D"].map((name) => item(name));
+
+    test("jumps to the chosen NFT, keeps it a full interval and continues from it", () => {
+      const { container, rerender } = render(<Slideshow items={items} interval={3000} />);
+      wait(2500); // almost time for the next slide
+      rerender(<Slideshow items={items} interval={3000} jump={{ id: "1", key: "0x1:C", collection: null }} />);
+      wait(10);
+      expect(onScreen(container)).toBe("C");
+      expect(screen.getByText("3 / 4")).toBeInTheDocument();
+      wait(2900);
+      expect(onScreen(container)).toBe("C");
+      wait(800);
+      expect(onScreen(container)).toBe("D");
+    });
+
+    test("ignores an NFT that isn't being played", () => {
+      const { container, rerender } = render(<Slideshow items={items} interval={3000} />);
+      rerender(<Slideshow items={items} interval={3000} jump={{ id: "1", key: "0x1:Z", collection: null }} />);
+      wait(10);
+      expect(onScreen(container)).toBe("A");
+    });
+
+    test("stays on the same NFT when the playlist changes, or starts over if it's gone", () => {
+      const { container, rerender } = render(<Slideshow items={items} interval={3000} />);
+      wait(3700);
+      expect(onScreen(container)).toBe("B");
+
+      rerender(<Slideshow items={[items[3], items[2], items[1]]} interval={3000} />);
+      wait(600);
+      expect(onScreen(container)).toBe("B");
+      expect(screen.getByText("3 / 3")).toBeInTheDocument();
+
+      rerender(<Slideshow items={[items[3], items[2]]} interval={3000} />);
+      wait(600);
+      expect(onScreen(container)).toBe("D");
+      expect(screen.getByText("1 / 2")).toBeInTheDocument();
+    });
   });
 });

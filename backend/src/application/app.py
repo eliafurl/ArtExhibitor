@@ -1,5 +1,6 @@
 import logging
 import os
+import secrets
 from flask import Flask, request, jsonify, Response
 from flask_cors import CORS
 from werkzeug.exceptions import RequestEntityTooLarge
@@ -12,6 +13,7 @@ from src.application.validation import (
     validate_collection_changes,
     validate_new_collection,
     validate_settings,
+    validate_show_now,
     validate_wallet,
 )
 from src.storage.store import Store
@@ -36,6 +38,8 @@ _store = Store(os.getenv("ART_EXHIBITOR_DB", DEFAULT_DB_PATH))
 _art_exhibitor = ArtExhibitor(api_key=OPENSEA_API_KEY, store=_store)
 # Open pages listen to this to show changes made on another device right away.
 _changes = ChangeFeed()
+# The last NFT someone asked to see right away. Not saved: it's a one-time request.
+_show_now = None
 
 
 @app.after_request
@@ -72,6 +76,7 @@ def get_state() -> Response:
         "wallets": _art_exhibitor.get_wallets(),
         "settings": _store.get_settings(),
         "collections": _store.list_collections(),
+        "showNow": _show_now,
     }), 200
 
 
@@ -165,6 +170,17 @@ def get_settings() -> Response:
 def update_settings() -> Response:
     """Partial update, e.g. {"interval": 5000}, {"background": "#000000"} or {"details": {"date": false}}."""
     return jsonify(_store.update_settings(validate_settings(_json_body()))), 200
+
+
+# ---- show an NFT now -------------------------------------------------------------------
+
+@app.route('/api/show-now', methods=['POST'])
+def show_now() -> Response:
+    """Asks the displays to jump to an NFT: {"key": "0x…:1", "collection": "<id>" or null}.
+    The new id tells them it's a new request, even for the same NFT as before."""
+    global _show_now
+    _show_now = {"id": secrets.token_hex(6), **validate_show_now(_json_body())}
+    return jsonify(_show_now), 200
 
 
 # ---- collections ---------------------------------------------------------------------

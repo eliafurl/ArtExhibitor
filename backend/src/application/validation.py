@@ -90,6 +90,21 @@ def _validate_items(items) -> List[str]:
     return cleaned
 
 
+def validate_show_now(data) -> Dict:
+    """Validates the NFT to jump to: its key, and the collection it's played from, if any."""
+    if not isinstance(data, dict):
+        raise ValidationError("Expected a JSON object")
+    unknown = set(data) - {"key", "collection"}
+    if unknown:
+        raise ValidationError(f"Unknown fields: {', '.join(sorted(unknown))}")
+    key, collection = data.get("key"), data.get("collection")
+    if not isinstance(key, str) or not NFT_KEY_RE.match(key):
+        raise ValidationError("key must be an NFT key like 0x…:1")
+    if collection is not None and (not isinstance(collection, str) or not COLLECTION_ID_RE.match(collection)):
+        raise ValidationError("collection must be a collection id or null")
+    return {"key": key, "collection": collection}
+
+
 def validate_new_collection(data) -> Dict:
     """Validates a collection to create. The id may be chosen by the client (so the
     UI can show it immediately) or is generated here."""

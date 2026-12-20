@@ -1,16 +1,17 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Slider from "react-slick";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 import NFTCard from "./NFTCard";
 import { isDarkColor } from "../utils/color";
-import { slidePosition } from "../utils/playlist";
+import { findInPlaylist, slidePosition } from "../utils/playlist";
 
 const DEFAULT_EMPTY_MESSAGE = "No NFTs found. Add a wallet to get started.";
 
 /**
  * Displays a playlist (see utils/playlist.js). Loading is handled by the caller,
  * so the slideshow and the collection editor share the same NFT data.
+ * A new `jump` ({ key, collection }) shows that NFT now, then the show goes on from it.
  */
 function Slideshow({
   items = [],
@@ -21,15 +22,47 @@ function Slideshow({
   details,
   panelSize,
   textSize,
+  jump = null,
   emptyMessage = DEFAULT_EMPTY_MESSAGE,
 }) {
   const dark = isDarkColor(background);
   const [current, setCurrent] = useState(0);
 
-  // A new playlist starts from the first slide.
+  const sliderRef = useRef(null);
+  // The NFT on screen, and the playlist it was last looked up in.
+  const shownEntry = useRef(null);
+  const syncedItems = useRef(null);
+
+  const handleChange = (index) => {
+    // With a shorter playlist the slider moves by itself first; that isn't the NFT to stay on.
+    if (syncedItems.current !== items) return;
+    shownEntry.current = items[index] ?? null;
+    setCurrent(index);
+  };
+
+  // Cuts straight to a slide, which then stays for a full interval.
+  const goTo = (index) => {
+    handleChange(index);
+    sliderRef.current?.slickGoTo(index, true);
+  };
+
+  // When the playlist changes, stay on the same NFT; start over if it's gone.
   useEffect(() => {
-    setCurrent(0);
-  }, [items]);
+    if (loading || items.length === 0) return;
+    const entry = shownEntry.current;
+    syncedItems.current = items;
+    if (entry) goTo(Math.max(0, findInPlaylist(items, entry.key, entry.collection?.id)));
+    else handleChange(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, loading]);
+
+  // Runs once per request. An NFT that isn't in the playlist is ignored.
+  useEffect(() => {
+    if (!jump || loading) return;
+    const index = findInPlaylist(items, jump.key, jump.collection);
+    if (index >= 0) goTo(index);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jump]);
 
   const sliderSettings = {
     // Dots don't scale to large collections; a counter is shown instead.
@@ -44,7 +77,10 @@ function Slideshow({
     // react-slick pauses on hover by default, and its hover area is the whole
     // slider row. An exhibit should keep the set pace wherever the mouse rests.
     pauseOnHover: false,
-    afterChange: setCurrent,
+    // Not afterChange: it reports the old slide when a transition is interrupted.
+    beforeChange: (_from, to) => handleChange(to),
+    // Otherwise a jump made during a transition would be ignored.
+    waitForAnimate: false,
   };
 
   const status = loading
@@ -81,7 +117,7 @@ function Slideshow({
       )}
       {!loading && items.length > 0 && (
         <div className="w-full">
-          <Slider {...sliderSettings}>
+          <Slider ref={sliderRef} {...sliderSettings}>
             {items.map(({ key, nft, collection }, index) => (
               <NFTCard
                 key={`${collection?.id ?? "all"}:${key}:${index}`}

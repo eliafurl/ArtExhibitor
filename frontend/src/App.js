@@ -30,6 +30,8 @@ function App() {
     wallets,
     settings,
     collections,
+    jump,
+    showNow,
     notice,
     dismissNotice,
     addWallet,
@@ -89,6 +91,8 @@ function App() {
       collections={collections}
       walletNFTs={walletNFTs}
       nftsLoading={nftsLoading}
+      playlist={playlist}
+      onShowNow={showNow}
       onCreateCollection={createCollection}
       onUpdateCollection={updateCollection}
       onRenameCollection={renameCollection}
@@ -134,6 +138,7 @@ function App() {
       <main className="flex flex-1 flex-col">
         <Slideshow
           items={playlist}
+          jump={jump}
           loading={nftsLoading}
           error={nftsError}
           interval={settings.interval}

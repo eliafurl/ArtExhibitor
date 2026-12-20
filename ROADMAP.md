@@ -20,13 +20,6 @@ The backend loads each wallet's NFTs from OpenSea once and keeps them in memory 
 - Refresh the NFT lists regularly, for example every hour.
 - Add a "Refresh" button in the Wallets tab to update them right away.
 
-### 9. Show a chosen NFT right now
-
-The slideshow only moves forward in order, so seeing a particular NFT means waiting for its turn.
-
-- Let the user pick an NFT from the ones being played, in the Control Panel and so also from the phone.
-- The display jumps to it straight away, keeps it for a full interval, then continues with the NFTs that follow it.
-
 ### 10. Reorder the NFTs in a collection
 
 A collection plays in the order of the wallets and their NFTs, whatever order they were picked in.
@@ -45,3 +38,4 @@ A collection plays in the order of the wallets and their NFTs, whatever order th
 - **NFT details and bigger artwork** ([#14](https://github.com/eliafurl/ArtExhibitor/pull/14)): the artwork fills the screen beside a details panel (artist, title, description, collection and year): to the right of the art on a landscape screen, below it on a portrait one. Each detail can be switched on or off in the Display tab. OpenSea has no artist or mint date per NFT, so the artist is the OpenSea username of the collection's owner and the date is the year the collection was created.
 - **Phone changes show right away** ([#15](https://github.com/eliafurl/ArtExhibitor/pull/15)): the backend tells the display as soon as a change is saved (Server-Sent Events). The display still checks every 15 seconds, for when that connection drops. The same pull request makes the launcher's QR code use the Wi-Fi address when a VPN is on.
 - **Size of the NFT details and their text** ([#16](https://github.com/eliafurl/ArtExhibitor/pull/16)): the Display tab has a panel size (how much of the screen the details take) and a separate text size, each small, medium or large.
+- **Show a chosen NFT right now** ([#17](https://github.com/eliafurl/ArtExhibitor/pull/17)): the Control Panel's Play tab lists the NFTs being played. Choosing one, also from the phone, shows it on the display straight away for a full interval, then the show continues from there. When the setup changes, the display now stays on the NFT it was showing.
