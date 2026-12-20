@@ -150,7 +150,8 @@ Everything the frontend needs on load, in one request:
   "settings": { "interval": 3000, "background": "#ffffff" },
   "collections": [
     { "id": "col-night", "name": "Night", "enabled": true, "items": ["0x244c…70c2:1"] }
-  ]
+  ],
+  "showNow": null
 }
 ```
 
@@ -216,6 +217,9 @@ Stops tracking a wallet and drops its cached NFTs.
 ### `GET /api/settings`, `PATCH /api/settings`
 
 `GET` returns `{"interval": 3000, "background": "#ffffff"}`. `PATCH` changes any subset, e.g. `{"interval": 5000}`, and returns all settings.
+
+### `POST /api/show-now`
+Asks the displays to jump to an NFT: `{"key": "0x244c…70c2:1", "collection": "col-night"}` (`collection` is `null` or left out when no collection is playing). Returns the request with a new `id`, which is also `showNow` in `/api/state` until the next request or a restart.
 
 ### `GET /api/collections`
 

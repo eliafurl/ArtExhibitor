@@ -344,6 +344,31 @@ describe("ControlPanel Component", () => {
     expect(onUpdateSettings).toHaveBeenLastCalledWith({ textSize: "small" });
   });
 
+  test("shows a chosen NFT from the Play tab, by collection", async () => {
+    const nft = (name) => ({ name, image_url: `${name}.png`, contract_address: "0xa", token_id: "1" });
+    const night = { id: "n", name: "Night" };
+    const onShowNow = jest.fn().mockResolvedValue(true);
+    renderPanel({
+      onShowNow,
+      playlist: [
+        { key: "0xa:1", nft: nft("Dusk"), collection: night },
+        { key: "0xa:1", nft: nft("Dusk"), collection: { id: "d", name: "Day" } },
+      ],
+    });
+    fireEvent.click(screen.getByRole("tab", { name: "Play" }));
+
+    const group = within(screen.getByRole("region", { name: "Day" }));
+    fireEvent.click(group.getByRole("button", { name: "Show Dusk now" }));
+    expect(onShowNow).toHaveBeenCalledWith("0xa:1", "d");
+    expect(await screen.findByText(/“Dusk” sent to the display/)).toBeInTheDocument();
+  });
+
+  test("the Play tab says when nothing is being played", () => {
+    renderPanel();
+    fireEvent.click(screen.getByRole("tab", { name: "Play" }));
+    expect(screen.getByText("No NFTs are being played right now.")).toBeInTheDocument();
+  });
+
   test("says when only the artwork is shown", () => {
     renderPanel({ details: { title: false, artist: false, description: false, collection: false, date: false } });
     openDisplayTab();

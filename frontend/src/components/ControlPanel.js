@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { CloseIcon, PlusIcon, TrashIcon } from "./icons";
 import CollectionsTab from "./CollectionsTab";
+import PlayTab from "./PlayTab";
 import { Button, ConfirmRow, focusRing, FullScreenContext, IconButton, Row, RowList, StatusLine, textField } from "./ui";
 import CollectionEditor from "./CollectionEditor";
 import { nextCollectionName } from "../utils/collections";
@@ -19,6 +20,7 @@ const TABS = [
   { id: "wallets", label: "Wallets" },
   { id: "display", label: "Display" },
   { id: "collections", label: "Collections" },
+  { id: "play", label: "Play" },
 ];
 
 /**
@@ -40,6 +42,8 @@ function ControlPanel({
   collections = [],
   walletNFTs = [],
   nftsLoading = false,
+  playlist = [],
+  onShowNow,
   onCreateCollection,
   onUpdateCollection,
   onRenameCollection,
@@ -133,7 +137,7 @@ function ControlPanel({
             </>
           ) : (
             <>
-              <div role="tablist" aria-label="Control panel sections" className="mt-6 flex justify-center gap-8">
+              <div role="tablist" aria-label="Control panel sections" className="mt-6 flex justify-center gap-4 sm:gap-8">
                 {TABS.map(({ id, label }) => (
                   <button
                     key={id}
@@ -174,6 +178,7 @@ function ControlPanel({
                     onUpdateSettings={onUpdateSettings}
                   />
                 )}
+                {tab === "play" && <PlayTab playlist={playlist} loading={nftsLoading} onShowNow={onShowNow} />}
                 {tab === "collections" && (
                   <CollectionsTab
                     collections={collections}

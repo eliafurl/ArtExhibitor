@@ -103,3 +103,12 @@ export function slidePosition(playlist, index) {
   while (sameBlock(end + 1)) end += 1;
   return { collectionName: entry.collection.name, position: index - start + 1, total: end - start + 1 };
 }
+
+/**
+ * Index of an NFT in the playlist: in the given collection's block (null: outside
+ * collections) if it's there, otherwise its first appearance. -1 if it isn't played.
+ */
+export function findInPlaylist(playlist, key, collectionId = null) {
+  const exact = playlist.findIndex((e) => e.key === key && (e.collection?.id ?? null) === collectionId);
+  return exact >= 0 ? exact : playlist.findIndex((e) => e.key === key);
+}

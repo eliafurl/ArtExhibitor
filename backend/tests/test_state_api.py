@@ -24,6 +24,7 @@ class StateApiTestCase(unittest.TestCase):
         patches = [
             patch.object(app_module, "_store", self.store),
             patch.object(app_module, "_art_exhibitor", self.exhibitor),
+            patch.object(app_module, "_show_now", None),
         ]
         for p in patches:
             p.start()
@@ -44,6 +45,7 @@ class TestState(StateApiTestCase):
             "wallets": [WALLET],
             "settings": {"interval": 3000, "background": "#ffffff", "details": ALL_DETAILS, **MEDIUM},
             "collections": [{"id": "c1", "name": "Night", "enabled": False, "items": ["0xa:1"]}],
+            "showNow": None,
         })
 
 
@@ -63,6 +65,28 @@ class TestEvents(StateApiTestCase):
             publish.assert_not_called()
             self.client.patch("/api/settings", json={"interval": 4000})
             publish.assert_called_once()
+
+
+class TestShowNow(StateApiTestCase):
+    def test_the_request_is_part_of_the_state_and_announced(self):
+        with patch.object(app_module._changes, "publish") as publish:
+            response = self.client.post("/api/show-now", json={"key": "0xa:1", "collection": "c1"})
+            publish.assert_called_once()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json, {"id": response.json["id"], "key": "0xa:1", "collection": "c1"})
+        self.assertEqual(self.client.get("/api/state").json["showNow"], response.json)
+
+    def test_asking_for_the_same_nft_again_is_a_new_request(self):
+        first, second = (self.client.post("/api/show-now", json={"key": "0xa:1"}).json for _ in range(2))
+        self.assertIsNone(first["collection"])
+        self.assertNotEqual(first["id"], second["id"])
+
+    def test_refuses_invalid_requests(self):
+        for body in ([], {}, {"key": "nope"}, {"key": 1}, {"key": "0xa:1", "collection": "a b"},
+                     {"key": "0xa:1", "collection": 3}, {"key": "0xa:1", "id": "x"}):
+            with self.subTest(body=body):
+                self.assertEqual(self.client.post("/api/show-now", json=body).status_code, 400)
+        self.assertIsNone(self.client.get("/api/state").json["showNow"])
 
 
 class TestWallets(StateApiTestCase):

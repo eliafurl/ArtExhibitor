@@ -6,6 +6,7 @@ import {
   deleteCollectionAPI,
   fetchStateAPI,
   removeWalletAPI,
+  showNowAPI,
   subscribeToChanges,
   updateCollectionAPI,
   updateSettingsAPI,
@@ -18,6 +19,7 @@ jest.mock("../services/api", () => ({
   subscribeToChanges: jest.fn(),
   addWalletAPI: jest.fn(),
   removeWalletAPI: jest.fn(),
+  showNowAPI: jest.fn(),
   updateSettingsAPI: jest.fn(),
   createCollectionAPI: jest.fn(),
   updateCollectionAPI: jest.fn(),
@@ -296,6 +298,35 @@ describe("syncing with other devices", () => {
     expect(result.current.wallets).toEqual(["0xW1", "0xW2"]);
     expect(result.current.settings).toEqual({ interval: 9000, background: "#ffffff", details: ALL_DETAILS, ...MEDIUM });
     expect(result.current.collections).toEqual([{ ...day, enabled: true }]);
+  });
+
+  test("jumps for a new request, but not for one made before the page opened", async () => {
+    const { result } = await setup({ showNow: { id: "old", key: "0xa:1", collection: null } });
+    await nextCheck();
+    expect(result.current.jump).toBeNull();
+
+    const request = { id: "new", key: "0xb:2", collection: "col-day" };
+    remote({ showNow: request });
+    await nextCheck();
+    expect(result.current.jump).toEqual(request);
+    const { jump } = result.current;
+    remote({ showNow: { ...request } });
+    await nextCheck();
+    expect(result.current.jump).toBe(jump); // once only
+  });
+
+  test("asks the backend to show an NFT, and says when that fails", async () => {
+    const { result } = await setup();
+    showNowAPI.mockResolvedValue({});
+    let ok;
+    await act(async () => (ok = await result.current.showNow("0xa:1", "col-night")));
+    expect(ok).toBe(true);
+    expect(showNowAPI).toHaveBeenCalledWith("0xa:1", "col-night");
+
+    showNowAPI.mockRejectedValue({ request: {} });
+    await act(async () => (ok = await result.current.showNow("0xa:1", null)));
+    expect(ok).toBe(false);
+    expect(result.current.notice).toBe("Couldn't show the NFT: The server can't be reached");
   });
 
   test("picks up a change as soon as the backend announces it", async () => {

@@ -71,6 +71,14 @@ export const removeWalletAPI = (wallet) =>
 export const updateSettingsAPI = (changes) =>
   request("Error saving settings", () => axios.patch(`${BASE_URL}/api/settings`, changes)).then((r) => r.data);
 
+// ---- show an NFT now ---------------------------------------------------------------
+
+/** Asks every display to jump to an NFT; resolves to { id, key, collection }. */
+export const showNowAPI = (key, collection = null) =>
+  request("Error showing the NFT", () => axios.post(`${BASE_URL}/api/show-now`, { key, collection })).then(
+    (r) => r.data
+  );
+
 // ---- collections -----------------------------------------------------------------
 
 export const createCollectionAPI = (collection) =>
