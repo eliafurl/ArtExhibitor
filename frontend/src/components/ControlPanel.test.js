@@ -1,5 +1,5 @@
 import React from "react";
-import { render, fireEvent, screen } from "@testing-library/react";
+import { render, fireEvent, screen, within } from "@testing-library/react";
 import ControlPanel from "./ControlPanel";
 
 const renderPanel = (props = {}) => {
@@ -185,7 +185,8 @@ describe("ControlPanel Component", () => {
     renderPanel({ background: "#1e3a8a" });
     openDisplayTab();
 
-    screen.getAllByRole("radio").forEach((radio) => expect(radio).toHaveAttribute("aria-checked", "false"));
+    const presets = within(screen.getByRole("radiogroup", { name: "Background" })).getAllByRole("radio");
+    presets.forEach((radio) => expect(radio).toHaveAttribute("aria-checked", "false"));
     expect(screen.getByLabelText("Custom background color")).toHaveValue("#1e3a8a");
   });
 
@@ -327,6 +328,20 @@ describe("ControlPanel Component", () => {
     expect(onUpdateSettings).toHaveBeenLastCalledWith({
       details: { title: true, artist: true, description: true, collection: true, date: true },
     });
+  });
+
+  test("sets the size of the details panel and of its text separately", () => {
+    const { onUpdateSettings } = renderPanel({ panelSize: "small" });
+    openDisplayTab();
+    const panel = within(screen.getByRole("radiogroup", { name: "Panel size" }));
+    const text = within(screen.getByRole("radiogroup", { name: "Text size" }));
+    expect(panel.getByRole("radio", { name: "Small" })).toBeChecked();
+    expect(text.getByRole("radio", { name: "Medium" })).toBeChecked();
+
+    fireEvent.click(panel.getByRole("radio", { name: "Large" }));
+    expect(onUpdateSettings).toHaveBeenLastCalledWith({ panelSize: "large" });
+    fireEvent.click(text.getByRole("radio", { name: "Small" }));
+    expect(onUpdateSettings).toHaveBeenLastCalledWith({ textSize: "small" });
   });
 
   test("says when only the artwork is shown", () => {

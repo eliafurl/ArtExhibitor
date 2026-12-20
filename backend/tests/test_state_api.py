@@ -11,6 +11,7 @@ WALLET = "0x" + "ab" * 20
 OTHER_WALLET = "0x" + "cd" * 20
 
 ALL_DETAILS = {"title": True, "artist": True, "description": True, "collection": True, "date": True}
+MEDIUM = {"panelSize": "medium", "textSize": "medium"}
 
 
 
@@ -41,7 +42,7 @@ class TestState(StateApiTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json, {
             "wallets": [WALLET],
-            "settings": {"interval": 3000, "background": "#ffffff", "details": ALL_DETAILS},
+            "settings": {"interval": 3000, "background": "#ffffff", "details": ALL_DETAILS, **MEDIUM},
             "collections": [{"id": "c1", "name": "Night", "enabled": False, "items": ["0xa:1"]}],
         })
 
@@ -115,11 +116,11 @@ class TestWallets(StateApiTestCase):
 class TestSettings(StateApiTestCase):
     def test_get_and_patch_settings(self):
         self.assertEqual(self.client.get("/api/settings").json,
-                         {"interval": 3000, "background": "#ffffff", "details": ALL_DETAILS})
+                         {"interval": 3000, "background": "#ffffff", "details": ALL_DETAILS, **MEDIUM})
 
         response = self.client.patch("/api/settings", json={"background": "#1E3A8A"})
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json, {"interval": 3000, "background": "#1e3a8a", "details": ALL_DETAILS})
+        self.assertEqual(response.json, {"interval": 3000, "background": "#1e3a8a", "details": ALL_DETAILS, **MEDIUM})
         self.assertEqual(self.store.get_settings()["background"], "#1e3a8a")
 
     def test_switches_details_one_at_a_time(self):

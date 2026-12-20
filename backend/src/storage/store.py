@@ -14,10 +14,14 @@ SCHEMA_VERSION = 1
 
 # The NFT details shown next to the artwork, each switched on or off.
 DETAIL_KEYS = ("title", "artist", "description", "collection", "date")
+# How much of the screen the details take, and how large their text is.
+SIZES = ("small", "medium", "large")
 DEFAULT_SETTINGS = {
     "interval": 3000,
     "background": "#ffffff",
     "details": {key: True for key in DETAIL_KEYS},
+    "panelSize": "medium",
+    "textSize": "medium",
 }
 
 _SCHEMA = """

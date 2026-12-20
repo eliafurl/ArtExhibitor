@@ -4,7 +4,7 @@ import re
 import secrets
 from typing import Dict, List
 
-from src.storage.store import DETAIL_KEYS
+from src.storage.store import DETAIL_KEYS, SIZES
 
 WALLET_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
 COLLECTION_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -33,7 +33,7 @@ def validate_settings(data) -> Dict:
     """Validates a partial settings update; returns the cleaned values."""
     if not isinstance(data, dict) or not data:
         raise ValidationError("Expected a JSON object with settings to change")
-    unknown = set(data) - {"interval", "background", "details"}
+    unknown = set(data) - {"interval", "background", "details", "panelSize", "textSize"}
     if unknown:
         raise ValidationError(f"Unknown settings: {', '.join(sorted(unknown))}")
 
@@ -61,6 +61,11 @@ def validate_settings(data) -> Dict:
         if not all(isinstance(on, bool) for on in details.values()):
             raise ValidationError("Each detail must be true or false")
         cleaned["details"] = dict(details)
+    for key in ("panelSize", "textSize"):
+        if key in data:
+            if data[key] not in SIZES:
+                raise ValidationError(f"{key} must be one of: {', '.join(SIZES)}")
+            cleaned[key] = data[key]
     return cleaned
 
 

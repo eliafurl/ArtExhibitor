@@ -19,6 +19,8 @@ function Slideshow({
   interval,
   background = "#ffffff",
   details,
+  panelSize,
+  textSize,
   emptyMessage = DEFAULT_EMPTY_MESSAGE,
 }) {
   const dark = isDarkColor(background);
@@ -85,6 +87,8 @@ function Slideshow({
                 key={`${collection?.id ?? "all"}:${key}:${index}`}
                 nft={nft}
                 details={details}
+                panelSize={panelSize}
+                textSize={textSize}
                 dark={dark}
                 // Full-quality originals only for the slide on screen and the next one.
                 upgrade={index === shown || index === (shown + 1) % items.length}

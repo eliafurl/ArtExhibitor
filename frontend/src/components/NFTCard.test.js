@@ -77,6 +77,17 @@ describe("NFTCard Component", () => {
     expect(screen.getAllByText("Editions x Guido")).toHaveLength(2);
   });
 
+  test("sizes the panel and the text separately", () => {
+    const { container, rerender } = render(<NFTCard nft={fullNFT} />);
+    const panel = () => container.querySelector("figcaption");
+    expect(panel()).toHaveClass("landscape:w-[30vw]");
+    expect(panel().style.getPropertyValue("--text-scale")).toBe("1");
+
+    rerender(<NFTCard nft={fullNFT} panelSize="small" textSize="large" />);
+    expect(panel()).toHaveClass("landscape:w-[20vw]");
+    expect(panel().style.getPropertyValue("--text-scale")).toBe("1.35");
+  });
+
   test("shows only the artwork when every detail is off", () => {
     const off = { title: false, artist: false, description: false, collection: false, date: false };
     const { container } = render(<NFTCard nft={fullNFT} details={off} />);

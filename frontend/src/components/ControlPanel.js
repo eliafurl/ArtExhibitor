@@ -4,7 +4,7 @@ import CollectionsTab from "./CollectionsTab";
 import { Button, ConfirmRow, focusRing, FullScreenContext, IconButton, Row, RowList, StatusLine, textField } from "./ui";
 import CollectionEditor from "./CollectionEditor";
 import { nextCollectionName } from "../utils/collections";
-import { ALL_DETAILS, DETAILS } from "../utils/details";
+import { ALL_DETAILS, DEFAULT_SIZE, DETAILS, SIZES } from "../utils/details";
 
 export const MIN_INTERVAL_SECONDS = 1;
 
@@ -35,6 +35,8 @@ function ControlPanel({
   interval,
   background,
   details = ALL_DETAILS,
+  panelSize = DEFAULT_SIZE,
+  textSize = DEFAULT_SIZE,
   collections = [],
   walletNFTs = [],
   nftsLoading = false,
@@ -167,6 +169,8 @@ function ControlPanel({
                     interval={interval}
                     background={background}
                     details={details}
+                    panelSize={panelSize}
+                    textSize={textSize}
                     onUpdateSettings={onUpdateSettings}
                   />
                 )}
@@ -292,7 +296,7 @@ function WalletStatus({ group, loading }) {
   );
 }
 
-function DisplayTab({ interval, background, details, onUpdateSettings }) {
+function DisplayTab({ interval, background, details, panelSize, textSize, onUpdateSettings }) {
   // Keep the raw text so the field can be cleared or edited freely.
   const [secondsInput, setSecondsInput] = useState(String(interval / 1000));
   // Follow changes made elsewhere (e.g. on a phone), unless the field already shows that value.
@@ -350,6 +354,10 @@ function DisplayTab({ interval, background, details, onUpdateSettings }) {
       </p>
 
       <DetailSwitches details={details} onChange={(next) => onUpdateSettings({ details: next })} />
+      <ul className="mt-2 w-full space-y-2 px-1">
+        <SizeRow label="Panel size" value={panelSize} onChange={(size) => onUpdateSettings({ panelSize: size })} />
+        <SizeRow label="Text size" value={textSize} onChange={(size) => onUpdateSettings({ textSize: size })} />
+      </ul>
     </div>
   );
 }
@@ -391,6 +399,35 @@ function DetailSwitches({ details, onChange }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+/** Small / Medium / Large, as native radio buttons styled as one pill. */
+function SizeRow({ label, value, onChange }) {
+  const name = label.toLowerCase().replace(" ", "-");
+  return (
+    <Row className="flex-wrap">
+      <span id={`${name}-label`} className="min-w-0 flex-1 whitespace-nowrap text-lg">
+        {label}
+      </span>
+      <span role="radiogroup" aria-labelledby={`${name}-label`} className="flex rounded-full border-2 border-chrome p-0.5">
+        {SIZES.map(({ value: size, label: text }) => (
+          <label key={size} className="cursor-pointer">
+            <input
+              type="radio"
+              name={name}
+              value={size}
+              checked={value === size}
+              onChange={() => onChange(size)}
+              className="peer sr-only"
+            />
+            <span className="block rounded-full px-3 py-0.5 text-base text-chrome transition hover:bg-white/10 peer-checked:bg-chrome peer-checked:text-panel peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-white">
+              {text}
+            </span>
+          </label>
+        ))}
+      </span>
+    </Row>
   );
 }
 

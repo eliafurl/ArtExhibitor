@@ -20,14 +20,6 @@ The backend loads each wallet's NFTs from OpenSea once and keeps them in memory 
 - Refresh the NFT lists regularly, for example every hour.
 - Add a "Refresh" button in the Wallets tab to update them right away.
 
-### 8. Choose the size of the NFT details and their text
-
-The details beside the artwork have one fixed size, for the panel and for the text.
-
-- Add a panel size to the Display tab (small, medium, large), which decides how much of the screen the details take from the artwork.
-- Add a separate text size (small, medium, large), for screens seen from close up or from across the room.
-- Keep today's look as the medium size, and save both with the other display settings.
-
 ### 9. Show a chosen NFT right now
 
 The slideshow only moves forward in order, so seeing a particular NFT means waiting for its turn.
@@ -52,3 +44,4 @@ A collection plays in the order of the wallets and their NFTs, whatever order th
 - **One-command launcher** ([#13](https://github.com/eliafurl/ArtExhibitor/pull/13)): `python3 start.py` starts the backend and the frontend together and stops both with Ctrl+C. `python3 start.py --remote` also opens the app to phones on the same Wi-Fi, and prints the address to open, with a QR code. The backend's new remote mode accepts any private network address, so no IP address has to be typed.
 - **NFT details and bigger artwork** ([#14](https://github.com/eliafurl/ArtExhibitor/pull/14)): the artwork fills the screen beside a details panel (artist, title, description, collection and year): to the right of the art on a landscape screen, below it on a portrait one. Each detail can be switched on or off in the Display tab. OpenSea has no artist or mint date per NFT, so the artist is the OpenSea username of the collection's owner and the date is the year the collection was created.
 - **Phone changes show right away** ([#15](https://github.com/eliafurl/ArtExhibitor/pull/15)): the backend tells the display as soon as a change is saved (Server-Sent Events). The display still checks every 15 seconds, for when that connection drops. The same pull request makes the launcher's QR code use the Wi-Fi address when a VPN is on.
+- **Size of the NFT details and their text** ([#16](https://github.com/eliafurl/ArtExhibitor/pull/16)): the Display tab has a panel size (how much of the screen the details take) and a separate text size, each small, medium or large.

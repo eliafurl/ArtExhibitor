@@ -8,4 +8,12 @@ export const DETAILS = [
   { key: "date", label: "Date" },
 ];
 
+// Sizes for the details panel and for its text, chosen separately.
+export const SIZES = [
+  { value: "small", label: "Small" },
+  { value: "medium", label: "Medium" },
+  { value: "large", label: "Large" },
+];
+export const DEFAULT_SIZE = "medium";
+
 export const ALL_DETAILS = Object.fromEntries(DETAILS.map(({ key }) => [key, true]));
