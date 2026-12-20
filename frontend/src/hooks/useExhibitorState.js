@@ -17,9 +17,15 @@ import {
   setCollectionEnabled,
   updateCollection as updateCollectionLocal,
 } from "../utils/collections";
-import { ALL_DETAILS } from "../utils/details";
+import { ALL_DETAILS, DEFAULT_SIZE } from "../utils/details";
 
-export const DEFAULT_SETTINGS = { interval: 3000, background: "#ffffff", details: ALL_DETAILS };
+export const DEFAULT_SETTINGS = {
+  interval: 3000,
+  background: "#ffffff",
+  details: ALL_DETAILS,
+  panelSize: DEFAULT_SIZE,
+  textSize: DEFAULT_SIZE,
+};
 // Typing an interval or dragging the color picker saves once the user pauses.
 export const SETTINGS_SAVE_DELAY_MS = 500;
 // Changes made on another device (e.g. a phone) are announced by the backend. This check

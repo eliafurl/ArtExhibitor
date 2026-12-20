@@ -127,7 +127,7 @@ SQLite storage (standard library only). Tables: `wallets`, `settings` (JSON valu
 Every write is checked before it's stored, since anyone on the network may call the API:
 
 - **Wallets:** `0x` followed by 40 hexadecimal characters.
-- **Settings:** `interval` is an integer from 1000 to 3 600 000 ms; `background` is a `#rrggbb` color (stored lowercase). Unknown keys are rejected.
+- **Settings:** `interval` is an integer from 1000 to 3 600 000 ms; `background` is a `#rrggbb` color (stored lowercase); `panelSize` and `textSize` (of the NFT details) are `small`, `medium` or `large`. Unknown keys are rejected.
 - **Collections:**
   - `id`: letters, digits, `-` and `_`, up to 64 characters (generated when omitted);
   - `name`: non-empty, trimmed, cut to 60 characters;

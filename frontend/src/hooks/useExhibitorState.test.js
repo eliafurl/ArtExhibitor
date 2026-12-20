@@ -24,6 +24,8 @@ jest.mock("../services/api", () => ({
   deleteCollectionAPI: jest.fn(),
 }));
 
+const MEDIUM = { panelSize: "medium", textSize: "medium" };
+
 const serverError = (message) => ({ response: { status: 400, data: { error: message } } });
 
 // A promise the test resolves or rejects when it chooses.
@@ -66,7 +68,7 @@ describe("loading", () => {
   test("loads wallets, settings and collections", async () => {
     const { result } = await setup();
     expect(result.current.wallets).toEqual(["0xW1"]);
-    expect(result.current.settings).toEqual({ interval: 5000, background: "#000000", details: ALL_DETAILS });
+    expect(result.current.settings).toEqual({ interval: 5000, background: "#000000", details: ALL_DETAILS, ...MEDIUM });
     expect(result.current.collections).toEqual([night, day]);
     expect(result.current.notice).toBeNull();
   });
@@ -78,7 +80,7 @@ describe("loading", () => {
     await waitFor(() =>
       expect(result.current.notice).toBe("Couldn't load your saved setup: The server can't be reached")
     );
-    expect(result.current.settings).toEqual({ interval: 3000, background: "#ffffff", details: ALL_DETAILS });
+    expect(result.current.settings).toEqual({ interval: 3000, background: "#ffffff", details: ALL_DETAILS, ...MEDIUM });
   });
 });
 
@@ -135,7 +137,7 @@ describe("settings", () => {
     act(() => result.current.updateSettings({ background: "#111111" }));
     act(() => result.current.updateSettings({ interval: 7000 }));
 
-    expect(result.current.settings).toEqual({ interval: 7000, background: "#111111", details: ALL_DETAILS });
+    expect(result.current.settings).toEqual({ interval: 7000, background: "#111111", details: ALL_DETAILS, ...MEDIUM });
     expect(updateSettingsAPI).not.toHaveBeenCalled();
 
     await act(async () => jest.advanceTimersByTime(SETTINGS_SAVE_DELAY_MS));
@@ -292,7 +294,7 @@ describe("syncing with other devices", () => {
 
     await nextCheck();
     expect(result.current.wallets).toEqual(["0xW1", "0xW2"]);
-    expect(result.current.settings).toEqual({ interval: 9000, background: "#ffffff", details: ALL_DETAILS });
+    expect(result.current.settings).toEqual({ interval: 9000, background: "#ffffff", details: ALL_DETAILS, ...MEDIUM });
     expect(result.current.collections).toEqual([{ ...day, enabled: true }]);
   });
 
