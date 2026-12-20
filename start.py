@@ -100,11 +100,15 @@ def lan_ip():
         candidates += socket.gethostbyname_ex(socket.gethostname())[2]
     except OSError:
         pass
+    usable = []
     for ip in candidates:
         address = ipaddress.ip_address(ip)
         if address.is_private and not address.is_loopback and not address.is_link_local:
-            return ip
-    return None
+            usable.append(ip)
+    # With a VPN on, the route to the internet gives the VPN's address (usually 10.x),
+    # which phones can't reach: prefer a typical home network address when there is one.
+    usable.sort(key=lambda ip: not ip.startswith("192.168."))
+    return usable[0] if usable else None
 
 
 # ---- running the two servers ---------------------------------------------------------
