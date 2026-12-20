@@ -6,6 +6,7 @@ import {
   deleteCollectionAPI,
   fetchStateAPI,
   removeWalletAPI,
+  subscribeToChanges,
   updateCollectionAPI,
   updateSettingsAPI,
 } from "../services/api";
@@ -14,6 +15,7 @@ import { ALL_DETAILS } from "../utils/details";
 jest.mock("../services/api", () => ({
   errorMessage: jest.requireActual("../services/api").errorMessage,
   fetchStateAPI: jest.fn(),
+  subscribeToChanges: jest.fn(),
   addWalletAPI: jest.fn(),
   removeWalletAPI: jest.fn(),
   updateSettingsAPI: jest.fn(),
@@ -51,6 +53,7 @@ const setup = async (saved = {}) => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  subscribeToChanges.mockReturnValue(() => {});
   addWalletAPI.mockImplementation((address) => Promise.resolve({ address }));
   removeWalletAPI.mockResolvedValue({ status: 204 });
   updateSettingsAPI.mockImplementation((changes) => Promise.resolve(changes));
@@ -291,6 +294,36 @@ describe("syncing with other devices", () => {
     expect(result.current.wallets).toEqual(["0xW1", "0xW2"]);
     expect(result.current.settings).toEqual({ interval: 9000, background: "#ffffff", details: ALL_DETAILS });
     expect(result.current.collections).toEqual([{ ...day, enabled: true }]);
+  });
+
+  test("picks up a change as soon as the backend announces it", async () => {
+    const { result } = await setup();
+    remote({ settings: { interval: 9000, background: "#ffffff" } });
+
+    const announce = subscribeToChanges.mock.calls[0][0];
+    await act(async () => announce());
+    expect(result.current.settings.interval).toBe(9000);
+  });
+
+  test("ignores an older answer that arrives after a newer one", async () => {
+    const { result } = await setup();
+    const older = deferred();
+    const announce = subscribeToChanges.mock.calls[0][0];
+    fetchStateAPI.mockReturnValueOnce(older.promise);
+    act(() => announce());
+    remote({ settings: { interval: 9000 } });
+    await act(async () => announce());
+
+    await act(async () => older.resolve({ settings: { interval: 5000 } }));
+    expect(result.current.settings.interval).toBe(9000);
+  });
+
+  test("stops listening when the page goes away", async () => {
+    const unsubscribe = jest.fn();
+    subscribeToChanges.mockReturnValue(unsubscribe);
+    const { unmount } = await setup();
+    unmount();
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
   });
 
   test("keeps the same objects when nothing changed, so the slideshow isn't restarted", async () => {

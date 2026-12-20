@@ -20,13 +20,6 @@ The backend loads each wallet's NFTs from OpenSea once and keeps them in memory 
 - Refresh the NFT lists regularly, for example every hour.
 - Add a "Refresh" button in the Wallets tab to update them right away.
 
-### 7. Show changes from the phone on the display right away
-
-When the setup is changed from the phone (wallets, settings, collections), the display only picks it up at its next check, which happens every 15 seconds. So a change can take up to 15 seconds to appear.
-
-- Have the backend tell the display about a change as soon as it's saved, for example with Server-Sent Events, instead of the display asking every 15 seconds.
-- Keep the 15-second check as a fallback for when the connection drops.
-
 ## Done
 
 - **Collections, saved setup and editing from other devices** ([#7](https://github.com/eliafurl/ArtExhibitor/pull/7)): collections of NFTs from any wallet, played one after another. Wallets, settings and collections are saved by the backend. Changes made on another device show up within about 15 seconds.
@@ -36,3 +29,4 @@ When the setup is changed from the phone (wallets, settings, collections), the d
 - **Phone as a remote** ([#12](https://github.com/eliafurl/ArtExhibitor/pull/12)): on a phone, the Control Panel fills the screen and the slideshow isn't loaded. Collection names are no longer cut short, and the collection editor shows 2–3 artworks per row.
 - **One-command launcher** ([#13](https://github.com/eliafurl/ArtExhibitor/pull/13)): `python3 start.py` starts the backend and the frontend together and stops both with Ctrl+C. `python3 start.py --remote` also opens the app to phones on the same Wi-Fi, and prints the address to open, with a QR code. The backend's new remote mode accepts any private network address, so no IP address has to be typed.
 - **NFT details and bigger artwork** ([#14](https://github.com/eliafurl/ArtExhibitor/pull/14)): the artwork fills the screen beside a details panel (artist, title, description, collection and year): to the right of the art on a landscape screen, below it on a portrait one. Each detail can be switched on or off in the Display tab. OpenSea has no artist or mint date per NFT, so the artist is the OpenSea username of the collection's owner and the date is the year the collection was created.
+- **Phone changes show right away** ([#15](https://github.com/eliafurl/ArtExhibitor/pull/15)): the backend tells the display as soon as a change is saved (Server-Sent Events). The display still checks every 15 seconds, for when that connection drops. The same pull request makes the launcher's QR code use the Wi-Fi address when a VPN is on.

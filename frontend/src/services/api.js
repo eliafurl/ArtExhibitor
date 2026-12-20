@@ -38,6 +38,19 @@ const request = (label, fn) =>
 export const fetchStateAPI = () =>
   request("Error loading saved setup", () => axios.get(`${BASE_URL}/api/state`)).then((r) => r.data);
 
+/**
+ * Calls `onChange` when the setup is saved from any device, and each time the connection
+ * opens (changes may have been missed before that). Reconnects by itself.
+ * Returns a function that stops listening.
+ */
+export const subscribeToChanges = (onChange) => {
+  if (typeof EventSource === "undefined") return () => {};
+  const source = new EventSource(`${BASE_URL}/api/events`);
+  source.addEventListener("open", onChange);
+  source.addEventListener("change", onChange);
+  return () => source.close();
+};
+
 // ---- wallets and NFTs ------------------------------------------------------------
 
 export const fetchNFTsAPI = (wallet) =>

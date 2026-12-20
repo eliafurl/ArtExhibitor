@@ -4,6 +4,7 @@ from flask import Flask, request, jsonify, Response
 from flask_cors import CORS
 from werkzeug.exceptions import RequestEntityTooLarge
 from src.application.art_exhibitor import ArtExhibitor
+from src.application.events import ChangeFeed
 from src.application.network import bind_host, cors_origins, is_remote
 from src.application.validation import (
     MAX_COLLECTIONS,
@@ -33,6 +34,16 @@ CORS(app, resources={r"/api/*": {"origins": CORS_ORIGINS}})
 # Wallets, display settings and collections are stored in SQLite.
 _store = Store(os.getenv("ART_EXHIBITOR_DB", DEFAULT_DB_PATH))
 _art_exhibitor = ArtExhibitor(api_key=OPENSEA_API_KEY, store=_store)
+# Open pages listen to this to show changes made on another device right away.
+_changes = ChangeFeed()
+
+
+@app.after_request
+def announce_change(response: Response) -> Response:
+    """Every successful write changes the setup, so tell the open pages."""
+    if request.method in ("POST", "PATCH", "DELETE") and response.status_code < 300:
+        _changes.publish()
+    return response
 
 
 @app.errorhandler(ValidationError)
@@ -62,6 +73,12 @@ def get_state() -> Response:
         "settings": _store.get_settings(),
         "collections": _store.list_collections(),
     }), 200
+
+
+@app.route('/api/events', methods=['GET'])
+def get_events() -> Response:
+    """Server-Sent Events: a "change" event each time the setup is saved."""
+    return Response(_changes.stream(), mimetype="text/event-stream", headers={"Cache-Control": "no-cache"})
 
 
 # ---- wallets and NFTs ----------------------------------------------------------------
