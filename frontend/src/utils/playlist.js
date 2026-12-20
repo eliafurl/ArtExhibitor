@@ -60,32 +60,6 @@ export function buildPlaylist(walletNFTs, collections = []) {
 }
 
 /**
- * Orders a selection of NFT keys for saving: available NFTs in grid order (wallet
- * order, then each wallet's NFT order), followed by selected keys that aren't
- * currently available (kept, in their previous order, so they return if the NFT does).
- */
-export function orderSelection(selected, walletNFTs, previousItems = []) {
-  const ordered = [];
-  const seen = new Set();
-  for (const { nfts } of walletNFTs) {
-    for (const nft of nfts) {
-      const key = nftKey(nft);
-      if (selected.has(key) && !seen.has(key)) {
-        seen.add(key);
-        ordered.push(key);
-      }
-    }
-  }
-  for (const key of previousItems) {
-    if (selected.has(key) && !seen.has(key)) {
-      seen.add(key);
-      ordered.push(key);
-    }
-  }
-  return ordered;
-}
-
-/**
  * Where the slide at `index` sits, for the counter: within its collection's block
  * when it comes from a collection, otherwise within the whole playlist.
  * Returns { collectionName: string | null, position, total } (position is 1-based).

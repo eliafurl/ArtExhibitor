@@ -20,13 +20,6 @@ The backend loads each wallet's NFTs from OpenSea once and keeps them in memory 
 - Refresh the NFT lists regularly, for example every hour.
 - Add a "Refresh" button in the Wallets tab to update them right away.
 
-### 10. Reorder the NFTs in a collection
-
-A collection plays in the order of the wallets and their NFTs, whatever order they were picked in.
-
-- Let the user change the order in the collection editor: by dragging, also on a phone, and with move up / move down buttons.
-- Keep the chosen order when the collection is edited later; newly added NFTs go at the end.
-
 ## Done
 
 - **Collections, saved setup and editing from other devices** ([#7](https://github.com/eliafurl/ArtExhibitor/pull/7)): collections of NFTs from any wallet, played one after another. Wallets, settings and collections are saved by the backend. Changes made on another device show up within about 15 seconds.
@@ -39,3 +32,4 @@ A collection plays in the order of the wallets and their NFTs, whatever order th
 - **Phone changes show right away** ([#15](https://github.com/eliafurl/ArtExhibitor/pull/15)): the backend tells the display as soon as a change is saved (Server-Sent Events). The display still checks every 15 seconds, for when that connection drops. The same pull request makes the launcher's QR code use the Wi-Fi address when a VPN is on.
 - **Size of the NFT details and their text** ([#16](https://github.com/eliafurl/ArtExhibitor/pull/16)): the Display tab has a panel size (how much of the screen the details take) and a separate text size, each small, medium or large.
 - **Show a chosen NFT right now** ([#17](https://github.com/eliafurl/ArtExhibitor/pull/17)): the Control Panel's Play tab lists the NFTs being played. Choosing one, also from the phone, shows it on the display straight away for a full interval, then the show continues from there. When the setup changes, the display now stays on the NFT it was showing.
+- **Order of the NFTs in a collection** ([#18](https://github.com/eliafurl/ArtExhibitor/pull/18)): the collection editor has an Order view, where each NFT moves by dragging it, also on a phone, or with up and down buttons. The order is kept on later edits, and newly added NFTs go at the end, in the order they were chosen.

@@ -1,19 +1,29 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { MAX_NAME_LENGTH } from "../utils/collections";
-import { indexNFTs, nftKey, orderSelection } from "../utils/playlist";
+import { indexNFTs, nftKey } from "../utils/playlist";
 import ArtworkImage from "./ArtworkImage";
-import { Button, focusRing, textField } from "./ui";
+import OrderList from "./OrderList";
+import { Button, ChoicePills, focusRing, textField } from "./ui";
 
 const THUMBNAIL = { widths: [256, 512], defaultWidth: 256, sizes: "176px" };
 
+const VIEWS = [
+  { value: "choose", label: "Choose" },
+  { value: "order", label: "Order" },
+];
+
 /**
- * Picks the NFTs of a collection from a grid of every wallet's NFTs, grouped by
- * wallet. Selection is by NFT identity, so an NFT owned by two wallets shows as
- * selected in both groups.
+ * Edits a collection in two views: "Choose" picks its NFTs from a grid of every
+ * wallet's NFTs, grouped by wallet, and "Order" sets the order they play in.
+ * Selection is by NFT identity, so an NFT owned by two wallets shows as selected
+ * in both groups.
  */
 function CollectionEditor({ initialName, initialItems = [], isNew, walletNFTs, loading, onSave, onCancel }) {
   const [name, setName] = useState(initialName);
+  // In playing order: a Set keeps insertion order, so newly chosen NFTs go last.
   const [selected, setSelected] = useState(() => new Set(initialItems));
+  const [view, setView] = useState("choose");
+  const scrollRef = useRef(null);
 
   // Items already in the collection that no wallet currently holds.
   const available = useMemo(() => indexNFTs(walletNFTs), [walletNFTs]);
@@ -37,27 +47,43 @@ function CollectionEditor({ initialName, initialItems = [], isNew, walletNFTs, l
   const handleSave = (e) => {
     e.preventDefault();
     if (selected.size === 0) return;
-    onSave({ name, items: orderSelection(selected, walletNFTs, initialItems) });
+    onSave({ name, items: [...selected] });
   };
 
   return (
     <form onSubmit={handleSave} aria-label={isNew ? "New collection" : `Edit ${initialName}`} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        <label htmlFor="collection-name" className="text-lg">
-          Name
-        </label>
-        <input
-          id="collection-name"
-          type="text"
-          value={name}
-          maxLength={MAX_NAME_LENGTH}
-          onChange={(e) => setName(e.target.value)}
-          className={`w-72 max-w-full ${textField}`}
-        />
+      <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
+        <span className="flex max-w-full items-center gap-3">
+          <label htmlFor="collection-name" className="text-lg">
+            Name
+          </label>
+          <input
+            id="collection-name"
+            type="text"
+            value={name}
+            maxLength={MAX_NAME_LENGTH}
+            onChange={(e) => setName(e.target.value)}
+            className={`w-72 min-w-0 ${textField}`}
+          />
+        </span>
+        <ChoicePills name="collection-view" label="View" options={VIEWS} value={view} onChange={setView} />
       </div>
 
-      <div className="mt-5 min-h-0 flex-1 overflow-y-auto rounded-2xl bg-white/5 px-4 pb-4">
-        {loading && walletNFTs.length === 0 ? (
+      {/* Keyed by view, so each one opens scrolled to the top. */}
+      <div
+        key={view}
+        ref={scrollRef}
+        className={`mt-5 min-h-0 flex-1 overflow-y-auto rounded-2xl bg-white/5 ${view === "order" ? "px-2 py-2 sm:px-4" : "px-4 pb-4"}`}
+      >
+        {view === "order" ? (
+          <OrderList
+            items={[...selected]}
+            available={available}
+            loading={loading}
+            scrollRef={scrollRef}
+            onReorder={(items) => setSelected(new Set(items))}
+          />
+        ) : loading && walletNFTs.length === 0 ? (
           <p className="py-10 text-center text-white/70">Loading NFTs...</p>
         ) : walletNFTs.length === 0 ? (
           <p className="py-10 text-center text-white/70">Add a wallet in the Wallets tab to pick NFTs.</p>
@@ -73,7 +99,7 @@ function CollectionEditor({ initialName, initialItems = [], isNew, walletNFTs, l
           ))
         )}
 
-        {unavailable.length > 0 && (
+        {view === "choose" && unavailable.length > 0 && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-amber-400/10 px-4 py-3 text-sm text-amber-100">
             <span>
               {unavailable.length} NFT{unavailable.length === 1 ? " is" : "s are"} no longer in your wallets. Kept in
