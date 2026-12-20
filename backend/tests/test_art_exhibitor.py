@@ -84,6 +84,25 @@ class TestArtExhibitor(unittest.TestCase):
         self.assertIn("0xTestWallet", self.exhibitor.nft_data)
         self.assertNotIn("0xOther", self.exhibitor.nft_data)
 
+    def test_refresh_continues_after_a_wallet_that_fails(self):
+        self.exhibitor.add_wallet("0xBad")
+        self.exhibitor.add_wallet("0xGood")
+        self.exhibitor.fetcher.fetch_nfts.side_effect = [RuntimeError("OpenSea down"), []]
+        with self.assertLogs("src.application.art_exhibitor", level="WARNING"):
+            self.assertEqual(self.exhibitor.refresh_nfts(), ["0xBad"])
+        self.assertEqual(self.exhibitor.nft_data, {"0xGood": []})
+
+    def test_a_wallet_removed_during_its_refresh_stays_removed(self):
+        self.exhibitor.add_wallet("0xTestWallet")
+
+        def remove_then_answer(wallet):
+            self.exhibitor.remove_wallet(wallet)
+            return []
+        self.exhibitor.fetcher.fetch_nfts.side_effect = remove_then_answer
+
+        self.assertFalse(self.exhibitor.refresh_wallet("0xTestWallet"))
+        self.assertNotIn("0xTestWallet", self.exhibitor.nft_data)
+
     def test_wallets_are_persisted_and_reloaded(self):
         from src.storage.store import Store
         store = Store()

@@ -1,6 +1,7 @@
 import logging
 import os
 import secrets
+import threading
 from flask import Flask, request, jsonify, Response
 from flask_cors import CORS
 from werkzeug.exceptions import RequestEntityTooLarge
@@ -40,6 +41,8 @@ _art_exhibitor = ArtExhibitor(api_key=OPENSEA_API_KEY, store=_store)
 _changes = ChangeFeed()
 # The last NFT someone asked to see right away. Not saved: it's a one-time request.
 _show_now = None
+# How often the NFT lists are fetched again, to follow what was bought and sold.
+REFRESH_SECONDS = 60 * 60
 
 
 @app.after_request
@@ -71,12 +74,14 @@ def _json_body():
 
 @app.route('/api/state', methods=['GET'])
 def get_state() -> Response:
-    """Everything the frontend needs on load: wallets, display settings and collections."""
+    """Everything the frontend needs on load: wallets, display settings and collections.
+    The NFTs themselves come from /api/nfts; nftsVersion changes when they do."""
     return jsonify({
         "wallets": _art_exhibitor.get_wallets(),
         "settings": _store.get_settings(),
         "collections": _store.list_collections(),
         "showNow": _show_now,
+        "nftsVersion": _art_exhibitor.nfts_version,
     }), 200
 
 
@@ -160,6 +165,20 @@ def delete_wallet(wallet) -> Response:
         return jsonify({"error": str(e)}), 500
 
 
+@app.route('/api/refresh', methods=['POST'])
+def refresh_nfts() -> Response:
+    """Fetches every wallet's NFTs again, now. A wallet that fails keeps the NFTs it had."""
+    return jsonify({"failed": _art_exhibitor.refresh_nfts()}), 200
+
+def refresh_regularly(stop: threading.Event, every: float = REFRESH_SECONDS) -> None:
+    """Refreshes the NFT lists until `stop` is set, telling the open pages when one changed."""
+    while not stop.wait(every):
+        before = _art_exhibitor.nfts_version
+        _art_exhibitor.refresh_nfts()
+        if _art_exhibitor.nfts_version != before:
+            _changes.publish()
+
+
 # ---- display settings ----------------------------------------------------------------
 
 @app.route('/api/settings', methods=['GET'])
@@ -235,4 +254,7 @@ if __name__ == '__main__':
         raise SystemExit("Refusing to start: FLASK_DEBUG with FLASK_HOST exposed to the network allows remote code execution.")
     if is_remote():
         logging.info("Remote mode: devices on this network can use the API (there is no login).")
+    # In debug mode Werkzeug runs this file twice; only the second process serves requests.
+    if not debug or os.getenv("WERKZEUG_RUN_MAIN") == "true":
+        threading.Thread(target=refresh_regularly, args=(threading.Event(),), daemon=True).start()
     app.run(host=host, port=5001, debug=debug)

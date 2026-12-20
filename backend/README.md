@@ -82,8 +82,9 @@ Tracks wallets and caches their NFTs. Wallets are saved through the `Store` and 
   - `add_wallet(address)`: tracks a wallet without fetching. Duplicates are ignored.
   - `remove_wallet(address)`: stops tracking a wallet and drops its cache. Returns `False` if the wallet wasn't tracked.
   - `get_wallets()`: returns the tracked wallets.
-  - `refresh_wallet(address)`: re-fetches one wallet and updates its cache.
-  - `refresh_nfts()`: re-fetches every tracked wallet.
+  - `refresh_wallet(address)`: re-fetches one wallet, updates its cache and returns whether its list changed.
+  - `refresh_nfts()`: re-fetches every tracked wallet. One that fails keeps the NFTs it had; returns the wallets that failed. The server calls it every hour.
+  - `nfts_version`: changes whenever a refresh finds a different list.
 
 ### `NFTFetcher` — `src/services/nft_fetcher.py`
 
@@ -151,12 +152,15 @@ Everything the frontend needs on load, in one request:
   "collections": [
     { "id": "col-night", "name": "Night", "enabled": true, "items": ["0x244c…70c2:1"] }
   ],
-  "showNow": null
+  "showNow": null,
+  "nftsVersion": "5f0c9a1be2d3"
 }
 ```
 
+`nftsVersion` changes when a refresh finds new or missing NFTs: reload them from `/api/nfts`.
+
 ### `GET /api/events`
-A [Server-Sent Events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events) stream that stays open and sends a `change` event each time the setup is saved. The event has no data: reload `/api/state` to get the new setup.
+A [Server-Sent Events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events) stream that stays open and sends a `change` event each time the setup is saved or the NFT lists change. The event has no data: reload `/api/state` to get the new setup.
 
 ### `GET /api/`
 
@@ -213,6 +217,10 @@ Stops tracking a wallet and drops its cached NFTs.
 | `204`  | Removed. The body is empty. |
 | `404`  | The wallet wasn't tracked: `{"error": "Wallet not found"}` |
 | `500`  | Unexpected error. |
+
+### `POST /api/refresh`
+
+Fetches the NFTs of every wallet again, now (the server also does this every hour). Returns the wallets that couldn't be fetched, which keep the NFTs they had: `{"failed": []}`.
 
 ### `GET /api/settings`, `PATCH /api/settings`
 

@@ -93,6 +93,23 @@ describe("useWalletNFTs", () => {
     expect(fetchNFTsAPI).toHaveBeenCalledTimes(1);
   });
 
+  test("loads the NFTs again for a new version, keeping a wallet's NFTs if that fails", async () => {
+    fetchNFTsAPI.mockResolvedValue([{ name: "old" }]);
+    const wallets = ["0xW1", "0xW2"];
+    const { result, rerender } = renderHook(({ version }) => useWalletNFTs(wallets, version), {
+      initialProps: { version: "v1" },
+    });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    fetchNFTsAPI.mockImplementation((wallet) =>
+      wallet === "0xW1" ? Promise.resolve([{ name: "new" }]) : Promise.reject(new Error("500"))
+    );
+    rerender({ version: "v2" });
+    await waitFor(() => expect(result.current.walletNFTs[0].nfts).toEqual([{ name: "new" }]));
+    expect(result.current.walletNFTs[1]).toEqual({ wallet: "0xW2", nfts: [{ name: "old" }], failed: false });
+    expect(result.current.error).toBeNull();
+  });
+
   test("clears the data when all wallets are removed", async () => {
     fetchNFTsAPI.mockResolvedValue([{ name: "art" }]);
     const { result, rerender } = renderHook(({ wallets }) => useWalletNFTs(wallets), {

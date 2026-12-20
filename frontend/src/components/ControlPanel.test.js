@@ -39,6 +39,25 @@ describe("ControlPanel Component", () => {
     expect(onAddWallet).toHaveBeenCalledWith("0x456");
   });
 
+  test("refreshes the NFTs once at a time and says when it's done", async () => {
+    let finish;
+    const onRefreshNFTs = jest.fn(() => new Promise((resolve) => (finish = resolve)));
+    renderPanel({ wallets: ["0x123"], onRefreshNFTs });
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(onRefreshNFTs).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Checking for new NFTs…")).toBeInTheDocument();
+
+    finish(true);
+    expect(await screen.findByText("The NFTs are up to date.")).toBeInTheDocument();
+  });
+
+  test("has nothing to refresh without wallets", () => {
+    renderPanel();
+    expect(screen.queryByRole("button", { name: "Refresh" })).not.toBeInTheDocument();
+  });
+
   test("ignores an empty wallet address", () => {
     const { onAddWallet } = renderPanel();
 

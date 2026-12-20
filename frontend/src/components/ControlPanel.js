@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { CloseIcon, PlusIcon, TrashIcon } from "./icons";
+import { CloseIcon, PlusIcon, RefreshIcon, TrashIcon } from "./icons";
 import CollectionsTab from "./CollectionsTab";
 import PlayTab from "./PlayTab";
 import {
@@ -42,6 +42,7 @@ function ControlPanel({
   fullScreen = false,
   onAddWallet,
   onRemoveWallet,
+  onRefreshNFTs,
   onUpdateSettings,
   onClose,
   wallets,
@@ -177,6 +178,7 @@ function ControlPanel({
                     loading={nftsLoading}
                     onAddWallet={onAddWallet}
                     onRemoveWallet={onRemoveWallet}
+                    onRefreshNFTs={onRefreshNFTs}
                   />
                 )}
                 {tab === "display" && (
@@ -212,7 +214,7 @@ function ControlPanel({
 // "0x23C3…857DE": enough to tell wallets apart; the full address is in the tooltip.
 const shortAddress = (wallet) => (wallet.length > 14 ? `${wallet.slice(0, 6)}…${wallet.slice(-5)}` : wallet);
 
-function WalletsTab({ wallets, walletNFTs = [], loading = false, onAddWallet, onRemoveWallet }) {
+function WalletsTab({ wallets, walletNFTs = [], loading = false, onAddWallet, onRemoveWallet, onRefreshNFTs }) {
   const [walletInput, setWalletInput] = useState("");
   const [walletError, setWalletError] = useState("");
   const [confirming, setConfirming] = useState(null);
@@ -295,6 +297,44 @@ function WalletsTab({ wallets, walletNFTs = [], loading = false, onAddWallet, on
           {walletError}
         </p>
       )}
+
+      {wallets.length > 0 && <RefreshRow onRefresh={onRefreshNFTs} />}
+    </div>
+  );
+}
+
+/** Fetches the NFT lists again, for an NFT bought or sold a moment ago. */
+function RefreshRow({ onRefresh }) {
+  const [status, setStatus] = useState("idle"); // "idle", "refreshing" or "done"
+
+  const refresh = async () => {
+    if (status === "refreshing") return;
+    setStatus("refreshing");
+    // When it fails, a notice says why.
+    setStatus((await onRefresh()) ? "done" : "idle");
+  };
+
+  return (
+    <div className="mt-8 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+      <div aria-live="polite">
+        <StatusLine>
+          {status === "refreshing"
+            ? "Checking for new NFTs…"
+            : status === "done"
+              ? "The NFTs are up to date."
+              : "The NFTs are updated every hour."}
+        </StatusLine>
+      </div>
+      {/* aria-disabled rather than disabled, so the button keeps the focus. */}
+      <Button
+        size="sm"
+        icon={RefreshIcon}
+        aria-disabled={status === "refreshing"}
+        onClick={refresh}
+        className={status === "refreshing" ? "cursor-wait opacity-40" : ""}
+      >
+        Refresh
+      </Button>
     </div>
   );
 }

@@ -7,6 +7,7 @@ import {
   deleteCollectionAPI,
   fetchNFTsAPI,
   fetchStateAPI,
+  refreshNFTsAPI,
   removeWalletAPI,
   updateCollectionAPI,
   updateSettingsAPI,
@@ -18,6 +19,7 @@ jest.mock("./services/api", () => ({
   subscribeToChanges: () => () => {},
   showNowAPI: jest.fn(),
   fetchNFTsAPI: jest.fn(),
+  refreshNFTsAPI: jest.fn(),
   addWalletAPI: jest.fn(),
   removeWalletAPI: jest.fn(),
   updateSettingsAPI: jest.fn(),
@@ -241,6 +243,51 @@ describe("App Component", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete Twilight" }));
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(within(slideshow).getByText("1 / 3")).toBeInTheDocument();
+  });
+
+  describe("Refresh", () => {
+    const start = async () => {
+      fetchStateAPI.mockResolvedValue(state(["0xW1"], { nftsVersion: "v1" }));
+      fetchNFTsAPI.mockResolvedValue([{ name: "Dawn", image_url: "d.png", contract_address: "0xa", token_id: "1" }]);
+      render(<App />);
+      openPanel();
+      await screen.findByText("1 NFT");
+    };
+
+    test("shows the new NFTs", async () => {
+      await start();
+      refreshNFTsAPI.mockImplementation(async () => {
+        fetchStateAPI.mockResolvedValue(state(["0xW1"], { nftsVersion: "v2" }));
+        fetchNFTsAPI.mockResolvedValue([
+          { name: "Dusk", image_url: "k.png", contract_address: "0xa", token_id: "2" },
+          { name: "Dawn", image_url: "d.png", contract_address: "0xa", token_id: "1" },
+        ]);
+        return { failed: [] };
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+      expect(await screen.findByText("2 NFTs")).toBeInTheDocument();
+      expect(screen.getByText("The NFTs are up to date.")).toBeInTheDocument();
+      // The display stays on Dawn, which now comes second.
+      const slideshow = screen.getByRole("region", { name: "NFT slideshow" });
+      expect(await within(slideshow).findByText("2 / 2")).toBeInTheDocument();
+    });
+
+    test("doesn't load the NFTs again when nothing changed", async () => {
+      await start();
+      refreshNFTsAPI.mockResolvedValue({ failed: [] });
+      fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+      await screen.findByText("The NFTs are up to date.");
+      expect(fetchNFTsAPI).toHaveBeenCalledTimes(1);
+    });
+
+    test("names the wallets that couldn't be refreshed", async () => {
+      await start();
+      refreshNFTsAPI.mockResolvedValue({ failed: ["0xW1"] });
+      fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+      expect(await screen.findByText("Couldn't refresh the NFTs of 0xW1")).toBeInTheDocument();
+      expect(screen.queryByText("The NFTs are up to date.")).not.toBeInTheDocument();
+    });
   });
 
   test("explains when the enabled collections have nothing left to show", async () => {
