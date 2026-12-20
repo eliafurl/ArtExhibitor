@@ -427,11 +427,10 @@ function DisplayTab({ interval, background, details, panelSize, textSize, showPo
         Enter at least {MIN_INTERVAL_SECONDS} second.
       </p>
 
-      <DetailSwitches details={details} onChange={(next) => onUpdateSettings({ details: next })} />
-      <ul className="mt-2 w-full space-y-2 px-1">
+      <DetailSwitches details={details} onChange={(next) => onUpdateSettings({ details: next })}>
         <SizeRow label="Panel size" value={panelSize} onChange={(size) => onUpdateSettings({ panelSize: size })} />
         <SizeRow label="Text size" value={textSize} onChange={(size) => onUpdateSettings({ textSize: size })} />
-      </ul>
+      </DetailSwitches>
     </div>
   );
 }
@@ -459,8 +458,8 @@ function SwitchRow({ checked, onChange, children }) {
   );
 }
 
-/** A switch per NFT detail shown next to the artwork. */
-function DetailSwitches({ details, onChange }) {
+/** A switch per NFT detail shown next to the artwork, below the `children` rows (the sizes). */
+function DetailSwitches({ details, onChange, children }) {
   const current = { ...ALL_DETAILS, ...details };
   const count = DETAILS.filter(({ key }) => current[key]).length;
 
@@ -472,7 +471,8 @@ function DetailSwitches({ details, onChange }) {
       <StatusLine>
         {count === 0 ? "Only the artwork is shown." : `Shown next to each artwork: ${count} of ${DETAILS.length}.`}
       </StatusLine>
-      <ul aria-labelledby="details-heading" className="mt-4 grid w-full grid-cols-1 gap-2 px-1 sm:grid-cols-2">
+      <ul className="mt-4 w-full space-y-2 px-1">{children}</ul>
+      <ul aria-labelledby="details-heading" className="mt-2 grid w-full grid-cols-1 gap-2 px-1 sm:grid-cols-2">
         {DETAILS.map(({ key, label }) => (
           <li key={key}>
             <SwitchRow checked={current[key]} onChange={(on) => onChange({ ...current, [key]: on })}>

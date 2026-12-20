@@ -366,6 +366,12 @@ describe("ControlPanel Component", () => {
     const text = within(screen.getByRole("radiogroup", { name: "Text size" }));
     expect(panel.getByRole("radio", { name: "Small" })).toBeChecked();
     expect(text.getByRole("radio", { name: "Medium" })).toBeChecked();
+    // Both sizes come before the list of details to switch on or off.
+    const firstDetail = screen.getByRole("switch", { name: "Title" });
+    for (const name of ["Panel size", "Text size"]) {
+      const group = screen.getByRole("radiogroup", { name });
+      expect(group.compareDocumentPosition(firstDetail) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
 
     fireEvent.click(panel.getByRole("radio", { name: "Large" }));
     expect(onUpdateSettings).toHaveBeenLastCalledWith({ panelSize: "large" });
