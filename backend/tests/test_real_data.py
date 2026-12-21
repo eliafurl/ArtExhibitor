@@ -3,7 +3,9 @@ from random import randint
 from src.application.art_exhibitor import ArtExhibitor
 from src.utils.setup_env import OPENSEA_API_KEY
 from src.utils.setup_env import TEST_WALLET_1
+from tests import requires_opensea
 
+@requires_opensea
 class TestArtExhibitor(unittest.TestCase):
     def setUp(self):
         self.art_exhibitor = ArtExhibitor(OPENSEA_API_KEY)
