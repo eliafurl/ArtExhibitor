@@ -1,6 +1,7 @@
 import logging
 from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, List
+
 from src.models.nft_metadata import NFTMetadata
 from src.services.api_client import APIClient
 
@@ -31,7 +32,7 @@ class NFTFetcher:
         nfts = [NFTMetadata.from_api_response(nft) for nft in raw_data.get("nfts", [])]
         new_slugs = {nft.collection_slug for nft in nfts} - set(self._collections) - {""}
         with ThreadPoolExecutor(max_workers=self.LOOKUP_WORKERS) as pool:
-            looked_up = dict(zip(new_slugs, pool.map(self.collection_details, new_slugs)))
+            looked_up = dict(zip(new_slugs, pool.map(self.collection_details, new_slugs), strict=True))
         for nft in nfts:
             details = looked_up.get(nft.collection_slug) or self.collection_details(nft.collection_slug)
             nft.collection_name = details.name

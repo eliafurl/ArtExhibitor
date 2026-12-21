@@ -1,5 +1,6 @@
 import unittest
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
+
 from src.application.app import app
 from src.models.nft_metadata import NFTMetadata
 

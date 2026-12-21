@@ -1,4 +1,3 @@
-import React from "react";
 
 // Inline SVG icons (outline style, 24x24, inherit color via currentColor).
 

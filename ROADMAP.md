@@ -4,9 +4,8 @@ Planned improvements for Art Exhibitor. Each one is developed on its own branch 
 
 ## Planned
 
-1. **Small cleanups.** The README puts `.env` in the project root (it lives in `backend/`); `run_tests.sh` looks for the virtual environment in `backend/` only. Add linting to the GitHub checks: ESLint for the frontend, Ruff for the backend.
-2. **Shuffle.** A switch to play the NFTs in random order instead of the order set in the collections.
-3. **A PIN for the remote.** Today anyone on the same network can change the setup. An optional PIN, asked once per device, would protect it on a shared network or at an exhibition.
+1. **Shuffle.** A switch to play the NFTs in random order instead of the order set in the collections.
+2. **A PIN for the remote.** Today anyone on the same network can change the setup. An optional PIN, asked once per device, would protect it on a shared network or at an exhibition.
 
 ## Maybe
 

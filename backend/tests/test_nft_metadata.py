@@ -1,5 +1,7 @@
 import unittest
+
 from src.models.nft_metadata import NFTMetadata, to_http_url
+
 
 class TestNFTMetadata(unittest.TestCase):
     def test_from_api_response(self):

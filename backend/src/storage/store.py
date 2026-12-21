@@ -150,7 +150,7 @@ class Store:
                     (collection["id"], collection["name"], int(collection["enabled"])),
                 )
             except sqlite3.IntegrityError:
-                raise KeyError(collection["id"])
+                raise KeyError(collection["id"]) from None
             self._write_items(collection["id"], collection["items"])
         return self.get_collection(collection["id"])
 

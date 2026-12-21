@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+
 from src.storage.store import DEFAULT_SETTINGS, Store
 
 

@@ -56,7 +56,7 @@ Welcome to the Art Exhibitor project! This application retrieves and displays NF
       ```bash
       pip install -r requirements.txt
       ```
-   - Create a `.env` file in the project root:
+   - Create a `.env` file in `backend/`:
       ```bash
       touch .env
       ```
@@ -73,7 +73,7 @@ Welcome to the Art Exhibitor project! This application retrieves and displays NF
 3. **Frontend Setup**:
    - Navigate to the `frontend` directory:
       ```bash
-      cd frontend
+      cd ../frontend
       ```
    - Install Node.js dependencies:
       ```bash
@@ -126,13 +126,13 @@ Welcome to the Art Exhibitor project! This application retrieves and displays NF
 
 ## **Testing**
 ### Backend
-1. Run all backend tests:
+1. Run all backend tests, with a coverage report:
    ```bash
-   cd backend
-   ./run_tests.sh
+   backend/run_tests.sh
    ```
+   It uses the active virtual environment, or else `art_exhibitor/` in `backend/` or in the project root.
 
-2. View coverage report:
+2. Or run pytest yourself, from `backend/` with the virtual environment active:
    ```bash
    pytest --cov=src --cov-report=term-missing
    ```
@@ -144,6 +144,13 @@ Welcome to the Art Exhibitor project! This application retrieves and displays NF
    npm test
    npm run test:watch
    ```
+
+### Linting
+The GitHub checks also run the linters: Ruff for the Python code (rules in `ruff.toml`) and ESLint for the frontend (rules in `frontend/eslint.config.js`).
+```bash
+ruff check .                 # from the project root, with the virtual environment active
+cd frontend && npm run lint
+```
 
 ---
 

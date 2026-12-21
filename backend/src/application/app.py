@@ -2,10 +2,12 @@ import logging
 import os
 import secrets
 import threading
-from flask import Flask, request, jsonify, Response, send_from_directory
-from werkzeug.security import safe_join
+
+from flask import Flask, Response, jsonify, request, send_from_directory
 from flask_cors import CORS
 from werkzeug.exceptions import RequestEntityTooLarge
+from werkzeug.security import safe_join
+
 from src.application.art_exhibitor import ArtExhibitor
 from src.application.events import ChangeFeed
 from src.application.network import bind_host, cors_origins, is_remote
@@ -119,7 +121,7 @@ def get_nfts() -> Response:
 
         return jsonify(nft_data), 200 # OK
     except Exception as e:
-        logging.exception(f"Exception in /api/nfts:")
+        logging.exception("Exception in /api/nfts:")
         return jsonify({"error": str(e)}), 500 # Internal server error
 
 @app.route('/api/wallets', methods=['GET'])
@@ -166,7 +168,7 @@ def delete_wallet(wallet) -> Response:
             return jsonify({"error": "Wallet not found"}), 404
         return '', 204  # No content
     except Exception as e:
-        logging.exception(f"Exception in /api/wallets/<wallet>:")
+        logging.exception("Exception in /api/wallets/<wallet>:")
         return jsonify({"error": str(e)}), 500
 
 

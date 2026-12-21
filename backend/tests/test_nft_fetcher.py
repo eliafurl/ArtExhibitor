@@ -1,8 +1,10 @@
 import unittest
 from unittest.mock import MagicMock
-from src.services.nft_fetcher import NFTFetcher
+
 from src.models.nft_metadata import NFTMetadata
 from src.services.api_client import APIClient
+from src.services.nft_fetcher import NFTFetcher
+
 
 class TestNFTFetcher(unittest.TestCase):
     def setUp(self):

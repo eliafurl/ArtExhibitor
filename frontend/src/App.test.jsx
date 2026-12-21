@@ -1,4 +1,3 @@
-import React from "react";
 import { act, render, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import App, { IDLE_MS, REMOTE_QUERY } from "./App";
 import {

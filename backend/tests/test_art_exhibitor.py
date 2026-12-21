@@ -1,8 +1,10 @@
 import unittest
 from unittest.mock import MagicMock
+
 from src.application.art_exhibitor import ArtExhibitor
-from src.services.nft_fetcher import NFTFetcher
 from src.models.nft_metadata import NFTMetadata
+from src.services.nft_fetcher import NFTFetcher
+
 
 class TestArtExhibitor(unittest.TestCase):
     def setUp(self):

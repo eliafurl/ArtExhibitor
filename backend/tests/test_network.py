@@ -2,7 +2,6 @@ import unittest
 
 from flask import Flask
 from flask_cors import CORS
-
 from src.application.network import LAN_ORIGIN, LOCAL_ORIGINS, bind_host, cors_origins, is_remote
 
 REMOTE = {"ART_EXHIBITOR_REMOTE": "1"}

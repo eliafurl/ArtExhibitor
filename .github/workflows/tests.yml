@@ -1,4 +1,4 @@
-# Runs the backend and frontend tests on every pull request and on every push to main.
+# Lints and tests the backend and frontend on every pull request and on every push to main.
 # Free: GitHub Actions has no minute limit for public repositories on its standard runners.
 name: Tests
 
@@ -36,6 +36,8 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - run: pip install -r requirements.txt
+      # Ruff, with ruff.toml from the project root; it also checks start.py.
+      - run: ruff check ..
       - run: python -m pytest -q -rs
 
   frontend:
@@ -53,6 +55,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - run: npm run lint
       - run: npm test
       # The backend serves this build: check that it still builds.
       - run: npm run build

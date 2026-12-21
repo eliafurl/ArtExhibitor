@@ -34,6 +34,6 @@ class ChangeFeed:
         yield "retry: 2000\n\n"
         while True:
             with self._changed:
-                changed = self._changed.wait_for(lambda: self._version != seen, timeout=heartbeat)
+                changed = self._changed.wait_for(lambda seen=seen: self._version != seen, timeout=heartbeat)
                 seen = self._version
             yield "event: change\ndata: {}\n\n" if changed else ": still here\n\n"

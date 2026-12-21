@@ -1,6 +1,7 @@
 """Tests for the persisted-state endpoints, against a fresh in-memory store each time."""
 import unittest
 from unittest.mock import MagicMock, patch
+
 import src.application.app as app_module
 from src.application.app import app
 from src.application.art_exhibitor import ArtExhibitor

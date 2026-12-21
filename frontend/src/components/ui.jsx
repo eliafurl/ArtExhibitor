@@ -1,16 +1,11 @@
-import React, { createContext, useContext } from "react";
+import { useContext } from "react";
+import { FullScreenContext } from "./FullScreenContext";
 
 /**
  * Shared building blocks for the Control Panel, following the style of the
  * Collections tab: a short status line, items as soft rounded rows, quiet icon
  * buttons, and pill-shaped buttons for actions.
  */
-
-/**
- * True when the Control Panel fills the page (on a phone): lists then grow with
- * the page instead of scrolling inside a box.
- */
-export const FullScreenContext = createContext(false);
 
 export const focusRing =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
