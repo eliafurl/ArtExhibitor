@@ -4,7 +4,21 @@ Planned improvements for Art Exhibitor. Each one is developed on its own branch 
 
 ## Planned
 
-Nothing planned right now.
+1. **Serve a finished build, not the development server.** `start.py` runs `npm start`, React's development server, which watches and rebuilds files, uses more memory and CPU, and isn't made to run for days. Instead, the launcher builds the frontend once and the Flask backend serves it: one server and one port, lighter on a machine that stays on.
+2. **Move from Create React App to Vite.** Create React App was retired in 2025 and `react-scripts` hasn't been updated since 2022: `npm audit` lists 95 known vulnerabilities in its development server and build tools, and `--remote` mode opens that server to the whole Wi-Fi. Vite gives faster starts and rebuilds and current dependencies; Vitest keeps the tests close to unchanged. Planned together with item 1, since both change how the frontend is built and served.
+3. **Pin the Python dependencies.** `backend/requirements.txt` names packages without versions, so a new release of Flask or `requests` can change behaviour or break the tests with no change here. Pin exact versions so every install, including CI, gets the same ones.
+4. **Small cleanups.** The README asks for Node 16 or later and puts `.env` in the project root (it lives in `backend/`); `run_tests.sh` looks for the virtual environment in `backend/` only. Add linting to the GitHub checks: ESLint for the frontend, Ruff for the backend.
+5. **Shuffle.** A switch to play the NFTs in random order instead of the order set in the collections.
+6. **A PIN for the remote.** Today anyone on the same network can change the setup. An optional PIN, asked once per device, would protect it on a shared network or at an exhibition.
+
+## Maybe
+
+Ideas to weigh later.
+
+- **A schedule.** Turn the display off or dim it at night and wake it in the morning, so an always-on screen doesn't burn in or light up the room.
+- **Run like an appliance.** Open full screen, start when the computer boots, and come back by itself after a crash or power cut, for a dedicated screen or a Raspberry Pi behind a frame.
+- **More chains than Ethereum.** The backend only asks OpenSea for Ethereum NFTs; OpenSea also covers chains such as Base and Polygon.
+- **ENS names.** Accept a `name.eth` when adding a wallet, and show the name in place of the address.
 
 ## Done
 
