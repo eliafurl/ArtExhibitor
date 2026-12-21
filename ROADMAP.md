@@ -5,7 +5,7 @@ Planned improvements for Art Exhibitor. Each one is developed on its own branch 
 ## Planned
 
 1. **Pin the Python dependencies.** `backend/requirements.txt` names packages without versions, so a new release of Flask or `requests` can change behaviour or break the tests with no change here. Pin exact versions so every install, including CI, gets the same ones.
-2. **Small cleanups.** The README asks for Node 16 or later and puts `.env` in the project root (it lives in `backend/`); `run_tests.sh` looks for the virtual environment in `backend/` only. Add linting to the GitHub checks: ESLint for the frontend, Ruff for the backend.
+2. **Small cleanups.** The README puts `.env` in the project root (it lives in `backend/`); `run_tests.sh` looks for the virtual environment in `backend/` only. Add linting to the GitHub checks: ESLint for the frontend, Ruff for the backend.
 3. **Shuffle.** A switch to play the NFTs in random order instead of the order set in the collections.
 4. **A PIN for the remote.** Today anyone on the same network can change the setup. An optional PIN, asked once per device, would protect it on a shared network or at an exhibition.
 
