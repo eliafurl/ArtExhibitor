@@ -2,7 +2,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { useWalletNFTs } from "./useWalletNFTs";
 import { fetchNFTsAPI } from "../services/api";
 
-vi.mock("../services/api", async (importOriginal) => ({
+vi.mock("../services/api", () => ({
   fetchNFTsAPI: vi.fn(),
 }));
 

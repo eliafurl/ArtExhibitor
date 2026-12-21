@@ -4,10 +4,8 @@ Planned improvements for Art Exhibitor. Each one is developed on its own branch 
 
 ## Planned
 
-1. **Pin the Python dependencies.** `backend/requirements.txt` names packages without versions, so a new release of Flask or `requests` can change behaviour or break the tests with no change here. Pin exact versions so every install, including CI, gets the same ones.
-2. **Small cleanups.** The README puts `.env` in the project root (it lives in `backend/`); `run_tests.sh` looks for the virtual environment in `backend/` only. Add linting to the GitHub checks: ESLint for the frontend, Ruff for the backend.
-3. **Shuffle.** A switch to play the NFTs in random order instead of the order set in the collections.
-4. **A PIN for the remote.** Today anyone on the same network can change the setup. An optional PIN, asked once per device, would protect it on a shared network or at an exhibition.
+1. **Shuffle.** A switch to play the NFTs in random order instead of the order set in the collections.
+2. **A PIN for the remote.** Today anyone on the same network can change the setup. An optional PIN, asked once per device, would protect it on a shared network or at an exhibition.
 
 ## Maybe
 
@@ -39,3 +37,5 @@ Ideas to weigh later.
 - **App icon** ([#24](https://github.com/eliafurl/ArtExhibitor/pull/24)): the browser tab, the iPhone home screen and installed apps show Art Exhibitor's own icon, a framed landscape in the app's greys, instead of the React logo. The page description and the app's installed name no longer come from the React template.
 - **Tests on GitHub** ([#25](https://github.com/eliafurl/ArtExhibitor/pull/25)): every pull request and every push to `main` runs the backend and frontend tests on GitHub Actions, for free. The tests that call the real OpenSea API run only on a machine whose `backend/.env` has an API key.
 - **A finished build, with Vite** ([#27](https://github.com/eliafurl/ArtExhibitor/pull/27)): `python3 start.py` builds the page when its files change, and the backend serves the page and the API together at `http://localhost:5001`, so no development server stays running; phones use port 5001 too. `--dev` runs Vite's development server for working on the frontend. Create React App and Jest are replaced by Vite and Vitest, and a browser check opens the built page in Chromium and WebKit (Safari's engine) on every pull request.
+- **Pinned Python dependencies** ([#28](https://github.com/eliafurl/ArtExhibitor/pull/28)): `backend/requirements.txt` names an exact version of each package the backend uses directly, so every install, including CI, gets the same ones. The packages they pull in are not pinned.
+- **Small cleanups and linting** ([#29](https://github.com/eliafurl/ArtExhibitor/pull/29)): the README puts `.env` in `backend/`, and `backend/run_tests.sh` works from any directory and finds the virtual environment in `backend/` or the project root. The GitHub checks also run Ruff on the Python code and ESLint on the frontend.

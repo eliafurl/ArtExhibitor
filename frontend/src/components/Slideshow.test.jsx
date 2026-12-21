@@ -1,4 +1,3 @@
-import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import Slideshow, { VIDEO_STALL_MS } from "./Slideshow";
 import { clearPreloadCache } from "../utils/preloadImage";

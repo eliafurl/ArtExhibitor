@@ -1,7 +1,8 @@
 import logging
 import time
-import requests
 from urllib.parse import quote
+
+import requests
 
 logger = logging.getLogger(__name__)
 

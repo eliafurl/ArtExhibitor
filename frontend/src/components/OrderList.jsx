@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDragReorder } from "../hooks/useDragReorder";
 import { moveItem } from "../utils/collections";
 import ArtworkImage, { ArtworkPlaceholder } from "./ArtworkImage";

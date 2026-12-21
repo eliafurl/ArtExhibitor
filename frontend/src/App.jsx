@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Slideshow from "./components/Slideshow";
 import ControlPanel from "./components/ControlPanel";
 import Notice from "./components/Notice";

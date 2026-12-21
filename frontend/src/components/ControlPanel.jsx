@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CloseIcon, PlusIcon, RefreshIcon, TrashIcon } from "./icons";
 import CollectionsTab from "./CollectionsTab";
 import PlayTab from "./PlayTab";
@@ -7,7 +7,6 @@ import {
   ChoicePills,
   ConfirmRow,
   focusRing,
-  FullScreenContext,
   IconButton,
   MiddleEllipsis,
   Row,
@@ -16,12 +15,13 @@ import {
   textField,
 } from "./ui";
 import CollectionEditor from "./CollectionEditor";
+import { FullScreenContext } from "./FullScreenContext";
 import { nextCollectionName } from "../utils/collections";
 import { ALL_DETAILS, DEFAULT_SIZE, DETAILS, SIZES } from "../utils/details";
 
-export const MIN_INTERVAL_SECONDS = 1;
+const MIN_INTERVAL_SECONDS = 1;
 
-export const BACKGROUND_PRESETS = [
+const BACKGROUND_PRESETS = [
   { name: "White", value: "#ffffff" },
   { name: "Light gray", value: "#e5e5e5" },
   { name: "Dark gray", value: "#262626" },
@@ -370,6 +370,7 @@ function DisplayTab({ interval, background, details, panelSize, textSize, showPo
   const [secondsInput, setSecondsInput] = useState(String(interval / 1000));
   // Follow changes made elsewhere (e.g. on a phone), unless the field already shows that value.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- follows a value saved elsewhere, at most once per change
     setSecondsInput((prev) => (Math.round(Number(prev) * 1000) === interval ? prev : String(interval / 1000)));
   }, [interval]);
   const seconds = Number(secondsInput);

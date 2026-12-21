@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import SlickModule from "react-slick";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
@@ -117,7 +117,6 @@ function Slideshow({
       clearTimeout(timer);
       clearTimeout(timing.stall);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turn, onVideo, paused, interval]);
 
   // The video slide stalls when its video makes no progress for VIDEO_STALL_MS.

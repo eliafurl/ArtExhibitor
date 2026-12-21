@@ -23,6 +23,7 @@ export function useWalletNFTs(wallets, version = null) {
   useEffect(() => {
     const wallets = walletsKey ? walletsKey.split(SEPARATOR) : [];
     if (wallets.length === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the last wallet was removed: clear its NFTs
       setState({ walletNFTs: [], loading: false, error: null });
       return;
     }

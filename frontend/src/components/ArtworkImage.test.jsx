@@ -1,6 +1,6 @@
-import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import ArtworkImage, { artworkSources } from "./ArtworkImage";
+import ArtworkImage from "./ArtworkImage";
+import { artworkSources } from "../utils/artworkImage";
 import { clearPreloadCache } from "../utils/preloadImage";
 
 const OPENSEA = "https://i2c.seadn.io/ethereum/0xabc/1.png";

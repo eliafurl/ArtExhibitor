@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { MAX_NAME_LENGTH } from "../utils/collections";
 import { indexNFTs, nftKey } from "../utils/playlist";
 import ArtworkImage from "./ArtworkImage";

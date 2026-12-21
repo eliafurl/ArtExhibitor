@@ -43,3 +43,13 @@ export function artworkImage(
     sizes,
   };
 }
+
+/**
+ * Where to load an NFT's artwork from, in order: OpenSea's copy (fast, resized
+ * on request), then the creator's original file (often slow or very large, and
+ * missing for many NFTs). Empty and repeated URLs are skipped.
+ */
+export function artworkSources(nft) {
+  const urls = [nft?.image_url, nft?.original_image_url].filter(Boolean);
+  return [...new Set(urls)];
+}

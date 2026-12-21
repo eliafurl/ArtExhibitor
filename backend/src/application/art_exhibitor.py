@@ -1,9 +1,10 @@
 import logging
 import secrets
 import threading
-from typing import List, Dict, Optional
-from src.services.nft_fetcher import NFTFetcher
+from typing import Dict, List, Optional
+
 from src.models.nft_metadata import NFTMetadata
+from src.services.nft_fetcher import NFTFetcher
 from src.storage.store import Store
 
 logger = logging.getLogger(__name__)

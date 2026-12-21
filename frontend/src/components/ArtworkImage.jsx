@@ -1,16 +1,6 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { artworkImage } from "../utils/artworkImage";
+import { useEffect, useMemo, useState } from "react";
+import { artworkImage, artworkSources } from "../utils/artworkImage";
 import { markImageFailed, preloadImage, preloadStatus } from "../utils/preloadImage";
-
-/**
- * Where to load an NFT's artwork from, in order: OpenSea's copy (fast, resized
- * on request), then the creator's original file (often slow or very large, and
- * missing for many NFTs). Empty and repeated URLs are skipped.
- */
-export function artworkSources(nft) {
-  const urls = [nft?.image_url, nft?.original_image_url].filter(Boolean);
-  return [...new Set(urls)];
-}
 
 /**
  * An NFT's artwork. When an image fails to load, the next source is tried; when

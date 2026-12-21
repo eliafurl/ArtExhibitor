@@ -1,4 +1,3 @@
-import React from "react";
 import ArtworkImage from "./ArtworkImage";
 import ArtworkVideo from "./ArtworkVideo";
 import { ALL_DETAILS, DEFAULT_SIZE } from "../utils/details";

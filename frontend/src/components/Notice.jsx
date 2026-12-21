@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { CloseIcon } from "./icons";
 import { IconButton } from "./ui";
 

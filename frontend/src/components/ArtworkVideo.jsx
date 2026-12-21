@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { artworkImage } from "../utils/artworkImage";
 
 /**
@@ -58,10 +58,11 @@ function ArtworkVideo({ nft, alt, active = false, className = "", onPlaying, onP
       data-playing={playing || undefined}
       onPlaying={ifPlaying(() => onPlaying?.())}
       onTimeUpdate={ifPlaying(() => onProgress?.())}
-      onEnded={ifPlaying(() => {
+      onEnded={ifPlaying((event) => {
         if (onEnded?.()) return;
-        ref.current.currentTime = 0;
-        play(ref.current, onFailed);
+        const video = event.currentTarget;
+        video.currentTime = 0;
+        play(video, onFailed);
       })}
       onError={copy === false ? () => onFailed?.() : undefined}
     />

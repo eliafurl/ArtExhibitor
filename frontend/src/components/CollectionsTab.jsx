@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { GridIcon, PencilIcon, PlusIcon, TrashIcon } from "./icons";
 import { Button, ConfirmRow, focusRing, IconButton, Row, RowList, StatusLine, Switch, textField } from "./ui";
 import { MAX_NAME_LENGTH } from "../utils/collections";

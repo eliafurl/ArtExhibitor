@@ -1,7 +1,8 @@
-import React, { useContext, useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import ArtworkImage from "./ArtworkImage";
 import { PauseIcon, PlayIcon } from "./icons";
-import { Button, focusRing, FullScreenContext, StatusLine } from "./ui";
+import { FullScreenContext } from "./FullScreenContext";
+import { Button, focusRing, StatusLine } from "./ui";
 
 const THUMBNAIL = { widths: [256, 512], defaultWidth: 256, sizes: "176px" };
 
