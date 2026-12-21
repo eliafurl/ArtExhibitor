@@ -4,6 +4,7 @@ from unittest.mock import patch, Mock
 from src.services.api_client import APIClient
 from src.utils.setup_env import OPENSEA_API_KEY
 from src.utils.setup_env import TEST_WALLET_1
+from tests import requires_opensea
 
 
 def page(nfts, next_cursor=None):
@@ -113,6 +114,7 @@ class TestAPIClient(unittest.TestCase):
         with self.assertRaises(requests.exceptions.HTTPError):
             self.api_client.get_assets("0xInvalidWallet")
 
+    @requires_opensea
     def test_real_data(self):
         response = self.api_client.get_assets(TEST_WALLET_1)
         self.assertNotEqual(len(response.get("nfts")), 0)
