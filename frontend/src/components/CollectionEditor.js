@@ -3,7 +3,7 @@ import { MAX_NAME_LENGTH } from "../utils/collections";
 import { indexNFTs, nftKey } from "../utils/playlist";
 import ArtworkImage from "./ArtworkImage";
 import OrderList from "./OrderList";
-import { Button, ChoicePills, focusRing, textField } from "./ui";
+import { Button, ChoicePills, focusRing, MiddleEllipsis, textField } from "./ui";
 
 const THUMBNAIL = { widths: [256, 512], defaultWidth: 256, sizes: "176px" };
 
@@ -146,9 +146,7 @@ function WalletGroup({ group, selected, onToggle, onSetMany }) {
     <section aria-label={`NFTs in ${wallet}`} className="pt-1">
       {/* Sticky so the wallet stays visible while scrolling its NFTs. */}
       <header className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-3 bg-[#4f4f4f] px-4 py-2.5">
-        <span className="min-w-0 truncate font-mono text-sm text-white/90" title={wallet}>
-          {wallet}
-        </span>
+        <MiddleEllipsis text={wallet} className="font-mono text-sm text-white/90" />
         <span className="flex shrink-0 items-center gap-3 text-sm">
           <span className="tabular-nums text-white/60">
             {count} / {keys.length}

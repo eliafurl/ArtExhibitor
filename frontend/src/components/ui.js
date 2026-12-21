@@ -66,6 +66,33 @@ export function StatusLine({ children }) {
   return <p className="text-center text-sm text-white/70">{children}</p>;
 }
 
+/**
+ * Text that, when too long for its box, is cut in the middle ("0x23C3A9…F857DE")
+ * instead of at the end, so both ends of a wallet address stay visible. When it
+ * fits, it shows in full. Pure CSS: the head shrinks with an ellipsis, the last
+ * `tail` characters never shrink. Screen readers get the whole text in one piece.
+ */
+export function MiddleEllipsis({ text, tail = 6, className = "" }) {
+  if (text.length <= tail * 2) {
+    return (
+      <span className={`min-w-0 truncate ${className}`} title={text}>
+        {text}
+      </span>
+    );
+  }
+  return (
+    <span className={`flex min-w-0 ${className}`} title={text}>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden="true" className="min-w-0 truncate">
+        {text.slice(0, -tail)}
+      </span>
+      <span aria-hidden="true" className="shrink-0">
+        {text.slice(-tail)}
+      </span>
+    </span>
+  );
+}
+
 /** A list of rows; scrolls when long. */
 export function RowList({ children, label }) {
   const fullScreen = useContext(FullScreenContext);
