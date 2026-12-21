@@ -1,21 +1,23 @@
-// jest-dom adds custom jest matchers for asserting on DOM nodes.
-// allows you to do things like:
-// expect(element).toHaveTextContent(/react/i)
-// learn more: https://github.com/testing-library/jest-dom
+// Runs before every test file (see vite.config.js). jest-dom adds DOM matchers such as
+// expect(element).toHaveTextContent(...); they work with Vitest too.
 import '@testing-library/jest-dom';
+
+// Testing Library's waitFor and findBy* move fake timers forward only when they find a
+// global `jest`; without it they wait forever under vi.useFakeTimers(). Give them one.
+globalThis.jest = { advanceTimersByTime: (ms) => vi.advanceTimersByTime(ms) };
 
 // Mock for matchMedia
 Object.defineProperty(window, "matchMedia", {
     writable: true,
-    value: jest.fn().mockImplementation((query) => ({
+    value: vi.fn().mockImplementation((query) => ({
       matches: false,
       media: query,
       onchange: null,
-      addListener: jest.fn(), // Deprecated
-      removeListener: jest.fn(), // Deprecated
-      addEventListener: jest.fn(),
-      removeEventListener: jest.fn(),
-      dispatchEvent: jest.fn(),
+      addListener: vi.fn(), // Deprecated
+      removeListener: vi.fn(), // Deprecated
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
     })),
   });
 // jsdom doesn't play media: play() resolves at once and pause() does nothing.

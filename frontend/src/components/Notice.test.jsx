@@ -4,12 +4,12 @@ import Notice, { NOTICE_TIMEOUT_MS } from "./Notice";
 
 describe("Notice", () => {
   test("renders nothing without a message", () => {
-    const { container } = render(<Notice message={null} onDismiss={jest.fn()} />);
+    const { container } = render(<Notice message={null} onDismiss={vi.fn()} />);
     expect(container).toBeEmptyDOMElement();
   });
 
   test("shows the message as an alert and can be dismissed", () => {
-    const onDismiss = jest.fn();
+    const onDismiss = vi.fn();
     render(<Notice message="Couldn't save" onDismiss={onDismiss} />);
 
     expect(screen.getByRole("alert")).toHaveTextContent("Couldn't save");
@@ -18,14 +18,14 @@ describe("Notice", () => {
   });
 
   test("hides itself after a while", () => {
-    jest.useFakeTimers();
-    const onDismiss = jest.fn();
+    vi.useFakeTimers();
+    const onDismiss = vi.fn();
     render(<Notice message="Couldn't save" onDismiss={onDismiss} />);
 
-    act(() => jest.advanceTimersByTime(NOTICE_TIMEOUT_MS - 1));
+    act(() => vi.advanceTimersByTime(NOTICE_TIMEOUT_MS - 1));
     expect(onDismiss).not.toHaveBeenCalled();
-    act(() => jest.advanceTimersByTime(1));
+    act(() => vi.advanceTimersByTime(1));
     expect(onDismiss).toHaveBeenCalled();
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 });

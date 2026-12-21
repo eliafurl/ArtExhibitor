@@ -2,7 +2,8 @@ import logging
 import os
 import secrets
 import threading
-from flask import Flask, request, jsonify, Response
+from flask import Flask, request, jsonify, Response, send_from_directory
+from werkzeug.security import safe_join
 from flask_cors import CORS
 from werkzeug.exceptions import RequestEntityTooLarge
 from src.application.art_exhibitor import ArtExhibitor
@@ -24,8 +25,12 @@ logging.basicConfig(level=logging.INFO)
 
 BACKEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DEFAULT_DB_PATH = os.path.join(BACKEND_DIR, "data", "art_exhibitor.db")
+# The built page, served at / (see frontend() below).
+FRONTEND_BUILD = os.getenv(
+    "ART_EXHIBITOR_FRONTEND", os.path.join(os.path.dirname(BACKEND_DIR), "frontend", "build"))
 
-app = Flask(__name__)
+# No Flask static folder: the page's files are served by frontend() below.
+app = Flask(__name__, static_folder=None)
 # Requests are small JSON documents; refuse anything large.
 app.config["MAX_CONTENT_LENGTH"] = 256 * 1024
 
@@ -243,6 +248,34 @@ def home() -> Response:
     """
     # This endpoint can be used to check if the service is running
     return "ArtExhibitor is running!", 200 # OK
+
+
+# ---- the page --------------------------------------------------------------------------
+# The built frontend (`npm run build` in frontend/, which start.py runs when needed) is
+# served from here, so the page and the API share one address: http://localhost:5001.
+
+@app.route('/', defaults={'path': ''})
+@app.route('/<path:path>')
+def frontend(path: str) -> Response:
+    """Serves a file of the built page, or the page itself for any other address."""
+    if path == 'api' or path.startswith('api/'):
+        return jsonify({"error": "Not found"}), 404
+    index = os.path.join(FRONTEND_BUILD, 'index.html')
+    if not os.path.isfile(index):
+        return Response(
+            "The page hasn't been built yet. Start Art Exhibitor with: python3 start.py\n"
+            "(or build it with: cd frontend && npm run build)\n",
+            status=503, mimetype="text/plain")
+    if path and os.path.isfile(safe_join(FRONTEND_BUILD, path) or ''):
+        response = send_from_directory(FRONTEND_BUILD, path)
+        # Vite puts a hash of the content in these names: a new build means new names.
+        if path.startswith('assets/'):
+            response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+        return response
+    response = send_from_directory(FRONTEND_BUILD, 'index.html')
+    # Always check for a newer build, so an update shows on the next reload.
+    response.headers['Cache-Control'] = 'no-cache'
+    return response
 
 if __name__ == '__main__':
     # Localhost only, unless remote mode or FLASK_HOST says otherwise. Debug mode (and

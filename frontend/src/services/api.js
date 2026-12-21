@@ -1,13 +1,12 @@
 import axios from "axios";
 
 /**
- * The backend runs on port 5001 of the same machine that serves the page. Using the
- * page's own host (rather than "localhost") lets a phone that opened
- * http://<computer-ip>:3000 reach http://<computer-ip>:5001.
- * Set REACT_APP_API_URL to point somewhere else.
+ * The API is on the page's own address: the backend serves the page, and in
+ * development Vite passes /api on to the backend (see vite.config.js). So a phone
+ * that opened http://<computer-ip>:5001 calls the API there too.
+ * Set VITE_API_URL when building to use a backend somewhere else.
  */
-export const BASE_URL =
-  process.env.REACT_APP_API_URL || `${window.location.protocol}//${window.location.hostname}:5001`;
+export const BASE_URL = import.meta.env.VITE_API_URL || "";
 
 const logError = (label, error) => {
   if (error.response) {

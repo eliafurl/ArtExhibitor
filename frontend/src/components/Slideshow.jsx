@@ -1,10 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
-import Slider from "react-slick";
+import SlickModule from "react-slick";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 import NFTCard from "./NFTCard";
 import { isDarkColor } from "../utils/color";
 import { findInPlaylist, slidePosition } from "../utils/playlist";
+
+// react-slick is a CommonJS package with its component on `exports.default`. Vite's
+// build hands the whole `exports` object to a default import, the tests hand the
+// component itself: take whichever is the component.
+const Slider = SlickModule.default ?? SlickModule;
 
 const DEFAULT_EMPTY_MESSAGE = "No NFTs found. Add a wallet to get started.";
 // A video that makes no progress for this long (a stalled download) is left for the next slide.

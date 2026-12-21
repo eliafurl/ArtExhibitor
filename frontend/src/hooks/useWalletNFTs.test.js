@@ -2,8 +2,8 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { useWalletNFTs } from "./useWalletNFTs";
 import { fetchNFTsAPI } from "../services/api";
 
-jest.mock("../services/api", () => ({
-  fetchNFTsAPI: jest.fn(),
+vi.mock("../services/api", async (importOriginal) => ({
+  fetchNFTsAPI: vi.fn(),
 }));
 
 const deferred = () => {
@@ -13,7 +13,7 @@ const deferred = () => {
 };
 
 describe("useWalletNFTs", () => {
-  beforeEach(() => jest.resetAllMocks());
+  beforeEach(() => vi.resetAllMocks());
 
   test("does nothing without wallets", () => {
     const { result } = renderHook(() => useWalletNFTs([]));

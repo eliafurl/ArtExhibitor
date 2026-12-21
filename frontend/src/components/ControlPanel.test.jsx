@@ -4,10 +4,10 @@ import ControlPanel from "./ControlPanel";
 
 const renderPanel = (props = {}) => {
   const handlers = {
-    onAddWallet: jest.fn(),
-    onRemoveWallet: jest.fn(),
-    onUpdateSettings: jest.fn(),
-    onClose: jest.fn(),
+    onAddWallet: vi.fn(),
+    onRemoveWallet: vi.fn(),
+    onUpdateSettings: vi.fn(),
+    onClose: vi.fn(),
   };
   render(<ControlPanel wallets={[]} interval={3000} background="#ffffff" {...handlers} {...props} />);
   return { ...handlers, ...props };
@@ -41,7 +41,7 @@ describe("ControlPanel Component", () => {
 
   test("refreshes the NFTs once at a time and says when it's done", async () => {
     let finish;
-    const onRefreshNFTs = jest.fn(() => new Promise((resolve) => (finish = resolve)));
+    const onRefreshNFTs = vi.fn(() => new Promise((resolve) => (finish = resolve)));
     renderPanel({ wallets: ["0x123"], onRefreshNFTs });
 
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
@@ -67,7 +67,7 @@ describe("ControlPanel Component", () => {
   });
 
   test("shows an error and keeps the input when the wallet is a duplicate", () => {
-    renderPanel({ onAddWallet: jest.fn(() => false) });
+    renderPanel({ onAddWallet: vi.fn(() => false) });
     const input = screen.getByPlaceholderText("Enter wallet address");
 
     fireEvent.change(input, { target: { value: "0x123" } });
@@ -150,7 +150,7 @@ describe("ControlPanel Component", () => {
   });
 
   test("follows an interval changed elsewhere, keeping what the user typed when it matches", () => {
-    const props = { wallets: [], background: "#ffffff", onUpdateSettings: jest.fn() };
+    const props = { wallets: [], background: "#ffffff", onUpdateSettings: vi.fn() };
     const { rerender } = render(<ControlPanel {...props} interval={3000} />);
     openDisplayTab();
     const field = () => screen.getByLabelText("Interval");
@@ -269,7 +269,7 @@ describe("ControlPanel Component", () => {
     });
 
     test("Create passes the name and selected items", () => {
-      const onCreateCollection = jest.fn();
+      const onCreateCollection = vi.fn();
       renderPanel({ walletNFTs, onCreateCollection });
       openEditor();
 
@@ -281,7 +281,7 @@ describe("ControlPanel Component", () => {
     });
 
     test("editing an existing collection saves through onUpdateCollection", () => {
-      const onUpdateCollection = jest.fn();
+      const onUpdateCollection = vi.fn();
       renderPanel({
         walletNFTs,
         onUpdateCollection,
@@ -392,7 +392,7 @@ describe("ControlPanel Component", () => {
   test("shows a chosen NFT from the Play tab, by collection", async () => {
     const nft = (name) => ({ name, image_url: `${name}.png`, contract_address: "0xa", token_id: "1" });
     const night = { id: "n", name: "Night" };
-    const onShowNow = jest.fn().mockResolvedValue(true);
+    const onShowNow = vi.fn().mockResolvedValue(true);
     renderPanel({
       onShowNow,
       playlist: [
@@ -410,7 +410,7 @@ describe("ControlPanel Component", () => {
 
   test("pauses and plays from the Play tab", () => {
     const nft = { name: "Dusk", image_url: "Dusk.png", contract_address: "0xa", token_id: "1" };
-    const onSetPaused = jest.fn();
+    const onSetPaused = vi.fn();
     const playlist = [{ key: "0xa:1", nft, collection: null }];
     const { rerender } = render(
       <ControlPanel wallets={[]} interval={3000} playlist={playlist} onSetPaused={onSetPaused} />

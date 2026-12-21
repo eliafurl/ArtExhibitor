@@ -115,9 +115,9 @@ describe("Slideshow Component", () => {
   });
 
   describe("moving around the playlist", () => {
-    beforeEach(() => jest.useFakeTimers());
-    afterEach(() => jest.useRealTimers());
-    const wait = (ms) => act(() => jest.advanceTimersByTime(ms));
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+    const wait = (ms) => act(() => vi.advanceTimersByTime(ms));
     const onScreen = (container) => container.querySelector(".slick-current h3").textContent;
     const items = ["A", "B", "C", "D"].map((name) => item(name));
 
@@ -179,12 +179,12 @@ describe("Slideshow Component", () => {
   });
 
   describe("videos", () => {
-    beforeEach(() => jest.useFakeTimers());
+    beforeEach(() => vi.useFakeTimers());
     afterEach(() => {
-      jest.useRealTimers();
-      jest.restoreAllMocks();
+      vi.useRealTimers();
+      vi.restoreAllMocks();
     });
-    const wait = (ms) => act(() => jest.advanceTimersByTime(ms));
+    const wait = (ms) => act(() => vi.advanceTimersByTime(ms));
     const onScreen = (container) => container.querySelector(".slick-current h3").textContent;
     // The video of the slide on screen; react-slick's copies of slides are left out.
     const playingVideo = (container) => container.querySelector(".slick-current video");
@@ -192,7 +192,7 @@ describe("Slideshow Component", () => {
     const items = [video("V"), item("A"), item("B")];
 
     test("loads only the videos of the slide on screen and the next one, and plays the first", () => {
-      const play = jest.spyOn(HTMLMediaElement.prototype, "play");
+      const play = vi.spyOn(HTMLMediaElement.prototype, "play");
       const { container } = render(<Slideshow items={[video("V"), video("W"), video("X"), item("I")]} interval={3000} />);
       const loading = [...container.querySelectorAll(".slick-slide:not(.slick-cloned) video")];
       expect(loading.map((v) => v.getAttribute("src"))).toEqual(["https://raw2.seadn.io/V.mp4", "https://raw2.seadn.io/W.mp4"]);
@@ -221,7 +221,7 @@ describe("Slideshow Component", () => {
     });
 
     test("plays a short video again until the interval is up, then moves on at its end", () => {
-      const play = jest.spyOn(HTMLMediaElement.prototype, "play");
+      const play = vi.spyOn(HTMLMediaElement.prototype, "play");
       const { container } = render(<Slideshow items={items} interval={3000} />);
       const v = playingVideo(container);
       fireEvent.playing(v);

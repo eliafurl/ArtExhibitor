@@ -4,7 +4,7 @@ import { useMediaQuery } from "./useMediaQuery";
 // A controllable stand-in for window.matchMedia.
 const mockMatchMedia = (initial) => {
   const lists = [];
-  window.matchMedia = jest.fn((query) => {
+  window.matchMedia = vi.fn((query) => {
     const listeners = new Set();
     const list = {
       media: query,

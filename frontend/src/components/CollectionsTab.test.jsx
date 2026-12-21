@@ -6,11 +6,11 @@ const col = (id, extra = {}) => ({ id, name: `Col ${id}`, enabled: false, items:
 
 const renderTab = (collections = [], overrides = {}) => {
   const handlers = {
-    onNew: jest.fn(),
-    onEdit: jest.fn(),
-    onRename: jest.fn(),
-    onToggle: jest.fn(),
-    onDelete: jest.fn(),
+    onNew: vi.fn(),
+    onEdit: vi.fn(),
+    onRename: vi.fn(),
+    onToggle: vi.fn(),
+    onDelete: vi.fn(),
     ...overrides,
   };
   const utils = render(<CollectionsTab collections={collections} {...handlers} />);

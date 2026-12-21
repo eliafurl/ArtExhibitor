@@ -13,17 +13,17 @@ import {
 } from "../services/api";
 import { ALL_DETAILS } from "../utils/details";
 
-jest.mock("../services/api", () => ({
-  errorMessage: jest.requireActual("../services/api").errorMessage,
-  fetchStateAPI: jest.fn(),
-  subscribeToChanges: jest.fn(),
-  addWalletAPI: jest.fn(),
-  removeWalletAPI: jest.fn(),
-  showNowAPI: jest.fn(),
-  updateSettingsAPI: jest.fn(),
-  createCollectionAPI: jest.fn(),
-  updateCollectionAPI: jest.fn(),
-  deleteCollectionAPI: jest.fn(),
+vi.mock("../services/api", async (importOriginal) => ({
+  errorMessage: (await importOriginal()).errorMessage,
+  fetchStateAPI: vi.fn(),
+  subscribeToChanges: vi.fn(),
+  addWalletAPI: vi.fn(),
+  removeWalletAPI: vi.fn(),
+  showNowAPI: vi.fn(),
+  updateSettingsAPI: vi.fn(),
+  createCollectionAPI: vi.fn(),
+  updateCollectionAPI: vi.fn(),
+  deleteCollectionAPI: vi.fn(),
 }));
 
 const MEDIUM = { panelSize: "medium", textSize: "medium", paused: false, showPosition: true, videos: true };
@@ -56,7 +56,7 @@ const setup = async (saved = {}) => {
 };
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   subscribeToChanges.mockReturnValue(() => {});
   addWalletAPI.mockImplementation((address) => Promise.resolve({ address }));
   removeWalletAPI.mockResolvedValue({ status: 204 });
@@ -131,7 +131,7 @@ describe("wallets", () => {
 
 describe("pausing", () => {
   test("is saved straight away, and undone if saving fails", async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     try {
       const { result } = await setup();
       act(() => result.current.setPaused(true));
@@ -144,14 +144,14 @@ describe("pausing", () => {
       await act(async () => {});
       expect(result.current.settings.paused).toBe(true);
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 });
 
 describe("settings", () => {
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(() => jest.useRealTimers());
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
 
   test("saves once the user pauses, merging quick changes", async () => {
     const { result } = await setup();
@@ -162,7 +162,7 @@ describe("settings", () => {
     expect(result.current.settings).toEqual({ interval: 7000, background: "#111111", details: ALL_DETAILS, ...MEDIUM });
     expect(updateSettingsAPI).not.toHaveBeenCalled();
 
-    await act(async () => jest.advanceTimersByTime(SETTINGS_SAVE_DELAY_MS));
+    await act(async () => vi.advanceTimersByTime(SETTINGS_SAVE_DELAY_MS));
     expect(updateSettingsAPI).toHaveBeenCalledTimes(1);
     expect(updateSettingsAPI).toHaveBeenCalledWith({ interval: 7000, background: "#111111" });
   });
@@ -172,7 +172,7 @@ describe("settings", () => {
     const { result } = await setup();
     act(() => result.current.updateSettings({ interval: 999999999 }));
 
-    await act(async () => jest.advanceTimersByTime(SETTINGS_SAVE_DELAY_MS));
+    await act(async () => vi.advanceTimersByTime(SETTINGS_SAVE_DELAY_MS));
     expect(result.current.settings.interval).toBe(5000); // the value loaded from the backend
     expect(result.current.notice).toBe(
       "Couldn't save the display settings: interval must be between 1000 and 3600000 ms"
@@ -184,7 +184,7 @@ describe("settings", () => {
     updateSettingsAPI.mockReturnValueOnce(save.promise);
     const { result } = await setup();
     act(() => result.current.updateSettings({ background: "#222222" }));
-    await act(async () => jest.advanceTimersByTime(SETTINGS_SAVE_DELAY_MS));
+    await act(async () => vi.advanceTimersByTime(SETTINGS_SAVE_DELAY_MS));
 
     act(() => result.current.updateSettings({ background: "#333333" }));
     await act(async () => save.reject(serverError("nope")));
@@ -294,10 +294,10 @@ describe("collections", () => {
 });
 
 describe("syncing with other devices", () => {
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(() => jest.useRealTimers());
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
 
-  const nextCheck = () => act(async () => jest.advanceTimersByTime(SYNC_INTERVAL_MS));
+  const nextCheck = () => act(async () => vi.advanceTimersByTime(SYNC_INTERVAL_MS));
   const remote = (changes) =>
     fetchStateAPI.mockResolvedValue({
       wallets: ["0xW1"],
@@ -372,7 +372,7 @@ describe("syncing with other devices", () => {
   });
 
   test("stops listening when the page goes away", async () => {
-    const unsubscribe = jest.fn();
+    const unsubscribe = vi.fn();
     subscribeToChanges.mockReturnValue(unsubscribe);
     const { unmount } = await setup();
     unmount();
@@ -418,12 +418,12 @@ describe("syncing with other devices", () => {
 
   test("waits for a pending settings save", async () => {
     const { result } = await setup();
-    await act(async () => jest.advanceTimersByTime(SYNC_INTERVAL_MS - 100));
+    await act(async () => vi.advanceTimersByTime(SYNC_INTERVAL_MS - 100));
     fetchStateAPI.mockClear();
 
     // A change made just before the check, whose save hasn't been sent yet.
     act(() => result.current.updateSettings({ interval: 4000 }));
-    await act(async () => jest.advanceTimersByTime(100));
+    await act(async () => vi.advanceTimersByTime(100));
     expect(fetchStateAPI).toHaveBeenCalledTimes(1); // the backend still says 5000
     expect(result.current.settings.interval).toBe(4000);
   });

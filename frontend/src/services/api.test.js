@@ -13,14 +13,13 @@ import {
   updateSettingsAPI,
 } from "./api";
 
-jest.mock("axios");
+vi.mock("axios");
 
 describe("API Service", () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
-  test("the base URL uses the page's own host on port 5001", () => {
-    // jsdom serves the page from http://localhost.
-    expect(BASE_URL).toBe("http://localhost:5001");
+  test("the API is on the page's own address", () => {
+    expect(BASE_URL).toBe("");
   });
 
   test("fetchStateAPI loads the saved setup", async () => {
@@ -28,14 +27,14 @@ describe("API Service", () => {
     axios.get.mockResolvedValueOnce({ data: saved });
 
     expect(await fetchStateAPI()).toEqual(saved);
-    expect(axios.get).toHaveBeenCalledWith("http://localhost:5001/api/state");
+    expect(axios.get).toHaveBeenCalledWith("/api/state");
   });
 
   test("refreshNFTsAPI asks for a refresh and returns the wallets that failed", async () => {
     axios.post.mockResolvedValueOnce({ data: { failed: ["0xabc"] } });
 
     expect(await refreshNFTsAPI()).toEqual({ failed: ["0xabc"] });
-    expect(axios.post).toHaveBeenCalledWith("http://localhost:5001/api/refresh");
+    expect(axios.post).toHaveBeenCalledWith("/api/refresh");
   });
 
   test("fetchNFTsAPI makes a GET request and returns data", async () => {
@@ -43,7 +42,7 @@ describe("API Service", () => {
     axios.get.mockResolvedValueOnce({ data: mockData });
 
     const data = await fetchNFTsAPI("0x123");
-    expect(axios.get).toHaveBeenCalledWith("http://localhost:5001/api/nfts", { params: { wallet: "0x123" } });
+    expect(axios.get).toHaveBeenCalledWith("/api/nfts", { params: { wallet: "0x123" } });
     expect(data).toEqual(mockData);
   });
 
@@ -56,21 +55,21 @@ describe("API Service", () => {
     axios.post.mockResolvedValueOnce({ data: { address: "0xabc" } });
 
     expect(await addWalletAPI("0xabc")).toEqual({ address: "0xabc" });
-    expect(axios.post).toHaveBeenCalledWith("http://localhost:5001/api/wallets", { address: "0xabc" });
+    expect(axios.post).toHaveBeenCalledWith("/api/wallets", { address: "0xabc" });
   });
 
   test("removeWalletAPI URL-encodes the wallet", async () => {
     axios.delete.mockResolvedValueOnce({ status: 204 });
 
     await removeWalletAPI("a/b?c");
-    expect(axios.delete).toHaveBeenCalledWith("http://localhost:5001/api/wallets/a%2Fb%3Fc");
+    expect(axios.delete).toHaveBeenCalledWith("/api/wallets/a%2Fb%3Fc");
   });
 
   test("updateSettingsAPI patches settings", async () => {
     axios.patch.mockResolvedValueOnce({ data: { interval: 5000, background: "#ffffff" } });
 
     expect(await updateSettingsAPI({ interval: 5000 })).toEqual({ interval: 5000, background: "#ffffff" });
-    expect(axios.patch).toHaveBeenCalledWith("http://localhost:5001/api/settings", { interval: 5000 });
+    expect(axios.patch).toHaveBeenCalledWith("/api/settings", { interval: 5000 });
   });
 
   test("collection requests", async () => {
@@ -80,13 +79,13 @@ describe("API Service", () => {
     axios.delete.mockResolvedValueOnce({ status: 204 });
 
     expect(await createCollectionAPI(col)).toEqual(col);
-    expect(axios.post).toHaveBeenCalledWith("http://localhost:5001/api/collections", col);
+    expect(axios.post).toHaveBeenCalledWith("/api/collections", col);
 
     expect((await updateCollectionAPI("col-1", { name: "Day" })).name).toBe("Day");
-    expect(axios.patch).toHaveBeenCalledWith("http://localhost:5001/api/collections/col-1", { name: "Day" });
+    expect(axios.patch).toHaveBeenCalledWith("/api/collections/col-1", { name: "Day" });
 
     await deleteCollectionAPI("col-1");
-    expect(axios.delete).toHaveBeenCalledWith("http://localhost:5001/api/collections/col-1");
+    expect(axios.delete).toHaveBeenCalledWith("/api/collections/col-1");
   });
 
   test("errorMessage prefers the backend's message, then a network hint", () => {
