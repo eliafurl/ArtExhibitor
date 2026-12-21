@@ -40,7 +40,7 @@ jobs:
 
   frontend:
     # The name is a required check in the branch rules for main: keep it in step.
-    name: Frontend (Jest)
+    name: Frontend (Vitest)
     runs-on: ubuntu-latest
     defaults:
       run:
