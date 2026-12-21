@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
-"""Start Art Exhibitor: the backend and the frontend together, stopped together with Ctrl+C.
+"""Start Art Exhibitor, stopped with Ctrl+C.
 
     python3 start.py            # display only: everything stays on this computer
     python3 start.py --remote   # also open to phones on the same Wi-Fi, used as a remote
+    python3 start.py --dev      # for working on the frontend: reloads on every change
+
+By default the frontend is built once (again only when its files change) and the
+backend serves it together with the API, at http://localhost:5001. With --dev, Vite's
+development server runs next to the backend instead, at http://localhost:3000.
 
 Uses only the standard library, so any Python 3 can run it. The backend runs with the
 project's virtual environment when it finds one (art_exhibitor/ or backend/art_exhibitor/).
@@ -18,19 +23,21 @@ import sys
 import threading
 import time
 import urllib.request
+import webbrowser
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 BACKEND_DIR = os.path.join(ROOT, "backend")
 FRONTEND_DIR = os.path.join(ROOT, "frontend")
 BACKEND_PORT = 5001
-FRONTEND_PORT = 3000
+DEV_PORT = 3000
+BUILD_INDEX = os.path.join(FRONTEND_DIR, "build", "index.html")
+# What the build is made from: when one of these is newer than the build, build again.
+BUILD_SOURCES = ["src", "public", "index.html", "package.json", "package-lock.json",
+                 "vite.config.js", "tailwind.config.js", "postcss.config.js"]
 VENV_DIRS = ["art_exhibitor", "backend/art_exhibitor", ".venv", "backend/.venv", "venv", "backend/venv"]
 IS_WINDOWS = os.name == "nt"
-# Create React App's last line once the page is built (or failed to build).
-FRONTEND_BUILT = ("webpack compiled", "Failed to compile")
-# Create React App explains that HOST is set, which the launcher does on purpose.
-FRONTEND_NOISE = ("Attempting to bind to HOST", "If this was unintentional, check that you haven't",
-                  "cra.link/advanced-config")
+# Vite's line once its development server is ready.
+DEV_READY = "ready in"
 COLOR = sys.stdout.isatty() and not IS_WINDOWS
 
 
@@ -58,7 +65,7 @@ def backend_python():
     return sys.executable
 
 
-def check_setup(python):
+def check_setup(python, need_npm, ports):
     try:
         subprocess.run([python, "-c", "import flask, flask_cors, dotenv"], check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -66,16 +73,52 @@ def check_setup(python):
         fail(f"the backend's packages aren't installed for {python}.\n"
              "Create the virtual environment and install them as described in the README "
              "(pip install -r backend/requirements.txt).")
-    npm = shutil.which("npm")
-    if not npm:
-        fail("npm wasn't found. Install Node.js (see the README).")
-    if not os.path.isdir(os.path.join(FRONTEND_DIR, "node_modules")):
-        fail("the frontend's packages aren't installed. Run: cd frontend && npm install")
-    for name, port in (("backend", BACKEND_PORT), ("frontend", FRONTEND_PORT)):
+    npm = None
+    if need_npm:
+        npm = shutil.which("npm")
+        if not npm:
+            fail("npm wasn't found. Install Node.js (see the README).")
+        if not os.path.isdir(os.path.join(FRONTEND_DIR, "node_modules")):
+            fail("the frontend's packages aren't installed. Run: cd frontend && npm install")
+    for name, port in ports:
         if port_open(port):
             fail(f"port {port}, used by the {name}, is already taken. "
                  "Is Art Exhibitor already running in another terminal?")
     return npm
+
+
+def newest_change(path):
+    """When the file, or the newest file in the folder, was last changed."""
+    if os.path.isfile(path):
+        return os.path.getmtime(path)
+    newest = 0.0
+    for folder, _dirs, files in os.walk(path):
+        for name in files:
+            newest = max(newest, os.path.getmtime(os.path.join(folder, name)))
+    return newest
+
+
+def build_is_current():
+    """True when the built page is newer than everything it's made from."""
+    if not os.path.isfile(BUILD_INDEX):
+        return False
+    built = os.path.getmtime(BUILD_INDEX)
+    sources = (os.path.join(FRONTEND_DIR, name) for name in BUILD_SOURCES)
+    return all(newest_change(path) <= built for path in sources if os.path.exists(path))
+
+
+def build_frontend(npm):
+    """Builds the page with Vite, showing its messages. Stops here if the build fails."""
+    print("Building the page (only when its files have changed)…")
+    process = start("build", [npm, "run", "build"], FRONTEND_DIR, dict(os.environ), "34")
+    try:
+        process.wait()
+    except KeyboardInterrupt:
+        stop(process)
+        raise
+    time.sleep(0.1)  # let the last lines through
+    if process.returncode != 0:
+        fail("the page couldn't be built. See the messages above.")
 
 
 def port_open(port, host="127.0.0.1"):
@@ -178,13 +221,13 @@ def print_qr(python, url):
         print("  (Install the qrcode package to see a QR code here: pip install -r backend/requirements.txt)")
 
 
-def print_banner(remote, ip, python):
+def print_banner(remote, ip, python, port):
     line = paint("─" * 60, "2")
     print(line)
     print(paint("Art Exhibitor is running.", "1"))
-    print(f"  On this computer:  {paint(f'http://localhost:{FRONTEND_PORT}', '36')}")
+    print(f"  On this computer:  {paint(f'http://localhost:{port}', '36')}")
     if remote and ip:
-        phone_url = f"http://{ip}:{FRONTEND_PORT}"
+        phone_url = f"http://{ip}:{port}"
         print(f"  On your phone:     {paint(phone_url, '36')}  (same Wi-Fi)")
         print_qr(python, phone_url)
         print("  There's no login: anyone on this network can change the setup.")
@@ -199,34 +242,49 @@ def interrupt(_signum, _frame):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Start the Art Exhibitor backend and frontend together.")
+    parser = argparse.ArgumentParser(description="Start Art Exhibitor.")
     parser.add_argument("--remote", action="store_true",
                         help="also let phones on the same Wi-Fi open the app and use it as a remote")
+    parser.add_argument("--dev", action="store_true",
+                        help="run Vite's development server, which reloads the page on every change "
+                             "(for working on the frontend)")
+    parser.add_argument("--no-browser", action="store_true",
+                        help="don't open the app in the browser once it's ready")
+    parser.add_argument("--rebuild", action="store_true",
+                        help="build the page again even if its files haven't changed")
     args = parser.parse_args()
 
     python = backend_python()
-    npm = check_setup(python)
+    needs_build = not args.dev and (args.rebuild or not build_is_current())
+    ports = [("backend", BACKEND_PORT)] + ([("development server", DEV_PORT)] if args.dev else [])
+    npm = check_setup(python, need_npm=args.dev or needs_build, ports=ports)
     ip = lan_ip() if args.remote else None
 
     backend_env = dict(os.environ, PYTHONUNBUFFERED="1")
-    frontend_env = dict(os.environ, HOST="0.0.0.0" if args.remote else "127.0.0.1",
-                        NODE_OPTIONS=(os.getenv("NODE_OPTIONS", "") + " --no-deprecation").strip())
-    if args.remote:
+    # In --dev mode the phone talks to Vite, which passes /api on to the backend on
+    # this computer: only Vite needs to be reachable from the network.
+    if args.remote and not args.dev:
         backend_env["ART_EXHIBITOR_REMOTE"] = "1"
 
     # Ctrl+C and a plain kill both end in the cleanup below.
     signal.signal(signal.SIGTERM, interrupt)
 
-    print(f"Starting Art Exhibitor ({'with remote' if args.remote else 'display only'})…")
+    mode = "with remote" if args.remote else "display only"
+    print(f"Starting Art Exhibitor ({mode}{', development' if args.dev else ''})…")
     processes = {}
     exit_code = 0
     try:
+        if needs_build:
+            build_frontend(npm)
         processes["backend"] = start("backend", [python, "-m", "src.application.app"], BACKEND_DIR, backend_env, "35")
-        frontend_built = threading.Event()
-        processes["frontend"] = start(
-            "frontend", [npm, "start"], FRONTEND_DIR, frontend_env, "34",
-            on_line=lambda line: any(text in line for text in FRONTEND_BUILT) and frontend_built.set(),
-            hide=FRONTEND_NOISE)
+        frontend_ready = threading.Event()
+        if args.dev:
+            host = "0.0.0.0" if args.remote else "127.0.0.1"
+            processes["frontend"] = start(
+                "frontend", [npm, "run", "dev", "--", "--host", host], FRONTEND_DIR, dict(os.environ), "34",
+                on_line=lambda line: DEV_READY in line and frontend_ready.set())
+        else:
+            frontend_ready.set()  # the backend serves the built page
 
         announced = False
         while True:
@@ -236,8 +294,11 @@ def main():
                                 "so Art Exhibitor is shutting down. See its messages above.", "31"))
                     exit_code = process.returncode or 1
                     return exit_code
-            if not announced and frontend_built.is_set() and backend_ready():
-                print_banner(args.remote, ip, python)
+            if not announced and frontend_ready.is_set() and backend_ready():
+                port = DEV_PORT if args.dev else BACKEND_PORT
+                print_banner(args.remote, ip, python, port)
+                if not args.no_browser:
+                    webbrowser.open(f"http://localhost:{port}")
                 announced = True
             time.sleep(0.5)
     except KeyboardInterrupt:

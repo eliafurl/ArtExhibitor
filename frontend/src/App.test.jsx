@@ -13,19 +13,19 @@ import {
   updateSettingsAPI,
 } from "./services/api";
 
-jest.mock("./services/api", () => ({
-  errorMessage: jest.requireActual("./services/api").errorMessage,
-  fetchStateAPI: jest.fn(),
+vi.mock("./services/api", async (importOriginal) => ({
+  errorMessage: (await importOriginal()).errorMessage,
+  fetchStateAPI: vi.fn(),
   subscribeToChanges: () => () => {},
-  showNowAPI: jest.fn(),
-  fetchNFTsAPI: jest.fn(),
-  refreshNFTsAPI: jest.fn(),
-  addWalletAPI: jest.fn(),
-  removeWalletAPI: jest.fn(),
-  updateSettingsAPI: jest.fn(),
-  createCollectionAPI: jest.fn(),
-  updateCollectionAPI: jest.fn(),
-  deleteCollectionAPI: jest.fn(),
+  showNowAPI: vi.fn(),
+  fetchNFTsAPI: vi.fn(),
+  refreshNFTsAPI: vi.fn(),
+  addWalletAPI: vi.fn(),
+  removeWalletAPI: vi.fn(),
+  updateSettingsAPI: vi.fn(),
+  createCollectionAPI: vi.fn(),
+  updateCollectionAPI: vi.fn(),
+  deleteCollectionAPI: vi.fn(),
 }));
 
 // The saved setup as GET /api/state returns it.
@@ -55,7 +55,7 @@ const removeButtons = () => screen.queryAllByRole("button", { name: /^Remove / }
 
 describe("App Component", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     fetchStateAPI.mockResolvedValue(state([]));
     fetchNFTsAPI.mockResolvedValue([]);
     removeWalletAPI.mockResolvedValue({ status: 204 });
@@ -373,10 +373,10 @@ describe("App Component", () => {
 
   describe("settings button", () => {
     const button = () => screen.getByRole("button", { name: "Open control panel" });
-    const idle = () => act(() => jest.advanceTimersByTime(IDLE_MS));
+    const idle = () => act(() => vi.advanceTimersByTime(IDLE_MS));
 
-    beforeEach(() => jest.useFakeTimers());
-    afterEach(() => jest.useRealTimers());
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
 
     const renderWithWallet = async () => {
       fetchStateAPI.mockResolvedValue(state(["0xAAA"]));
@@ -442,11 +442,11 @@ describe("App Component", () => {
   describe("on a phone (remote)", () => {
     const original = window.matchMedia;
     beforeEach(() => {
-      window.matchMedia = jest.fn((query) => ({
+      window.matchMedia = vi.fn((query) => ({
         matches: query === REMOTE_QUERY,
         media: query,
-        addEventListener: jest.fn(),
-        removeEventListener: jest.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
       }));
     });
     afterEach(() => {

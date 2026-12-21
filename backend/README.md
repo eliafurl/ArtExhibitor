@@ -1,6 +1,6 @@
 # Art Exhibitor — Backend
 
-Flask API that fetches NFTs owned by Ethereum wallets from the OpenSea v2 API and serves them to the frontend.
+Flask API that fetches NFTs owned by Ethereum wallets from the OpenSea v2 API and serves them to the frontend. It also serves the built frontend itself, so the page and the API share one address.
 
 ---
 
@@ -12,7 +12,9 @@ From the `backend/` directory, with the virtual environment active:
 python -m src.application.app
 ```
 
-The server listens on `http://127.0.0.1:5001`. CORS allows requests to `/api/*` from `http://localhost:3000` (the React dev server) by default.
+The server listens on `http://127.0.0.1:5001`. The API is under `/api/`; every other address serves the built frontend from `frontend/build/` (made by `npm run build` in `frontend/`, which `python3 start.py` runs when the frontend's files change). Until it's built, the page says how to build it. Files under `/assets/` have a content hash in their name and are cached by browsers for a year; the page itself is always checked for a newer build.
+
+The page and the API share the same address, so browsers need no CORS for them. CORS still allows `/api/*` from `http://localhost:3000` by default, for a frontend run elsewhere with `VITE_API_URL` (see `frontend/README.md`).
 
 Wallets, display settings and collections are saved in an SQLite database, `backend/data/art_exhibitor.db` by default, so they survive restarts. The folder is created on first start and is ignored by git. NFT data isn't saved: it's fetched from OpenSea again after a restart, so it stays current.
 
@@ -24,7 +26,7 @@ The API has **no login**: anyone who can reach it can change wallets, settings a
 ART_EXHIBITOR_REMOTE=1 python -m src.application.app
 ```
 
-In remote mode the API listens on every network interface and accepts pages opened from a private network address on port 3000 (`192.168.x.x`, `10.x.x.x`, `172.16–31.x.x`, or a `.local` name), so nothing needs changing when the computer's IP address changes. `FLASK_HOST` and `CORS_ORIGINS` still override this if needed.
+In remote mode the server listens on every network interface, so a phone opens the page and the API at `http://<computer-ip>:5001`. CORS also accepts pages opened from a private network address on port 3000 (`192.168.x.x`, `10.x.x.x`, `172.16–31.x.x`, or a `.local` name). `FLASK_HOST` and `CORS_ORIGINS` still override this if needed.
 
 The server refuses to start when `FLASK_DEBUG` is on and `FLASK_HOST` isn't local: the debugger would let anyone on the network run code.
 
@@ -42,6 +44,7 @@ Values are read from a `.env` file (see the root README) or from the environment
 | `FLASK_HOST`      | No       | Interface to bind. Defaults to `127.0.0.1`, or `0.0.0.0` in remote mode. Refused with `FLASK_DEBUG=1` unless local. |
 | `CORS_ORIGINS`    | No       | Comma-separated browser origins allowed to call the API. Defaults to `http://localhost:3000` and `http://127.0.0.1:3000`; remote mode adds private network addresses. |
 | `ART_EXHIBITOR_DB` | No      | Path of the SQLite database. Defaults to `backend/data/art_exhibitor.db`. Tests use a temporary file. |
+| `ART_EXHIBITOR_FRONTEND` | No | Folder of the built frontend to serve. Defaults to `frontend/build`. |
 
 ### Tests
 

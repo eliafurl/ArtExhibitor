@@ -16,7 +16,7 @@ const walletNFTs = [
 ];
 
 const renderEditor = (props = {}) => {
-  const handlers = { onSave: jest.fn(), onCancel: jest.fn() };
+  const handlers = { onSave: vi.fn(), onCancel: vi.fn() };
   render(
     <CollectionEditor isNew initialName="Collection 1" walletNFTs={walletNFTs} loading={false} {...handlers} {...props} />
   );
@@ -181,13 +181,13 @@ describe("CollectionEditor", () => {
       // jsdom has no layout and no PointerEvent: give the rows a position, and
       // send mouse events under the pointer events' names.
       beforeEach(() => {
-        jest.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function rect() {
+        vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function rect() {
           if (this.tagName !== "LI") return { top: -1000, bottom: 1000, height: 2000 };
           const top = [...this.parentNode.children].indexOf(this) * ROW;
           return { top, bottom: top + ROW, height: ROW };
         });
       });
-      afterEach(() => jest.restoreAllMocks());
+      afterEach(() => vi.restoreAllMocks());
 
       const send = (element, type, clientY, pointerId = 1) => {
         const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientY, button: 0 });
@@ -244,7 +244,7 @@ describe("CollectionEditor", () => {
 
       test("is cancelled by the browser or with Escape, without moving anything", () => {
         openOrder();
-        const onDocumentKey = jest.fn();
+        const onDocumentKey = vi.fn();
         document.addEventListener("keydown", onDocumentKey);
 
         send(handle(0), "pointerdown", middle(0));

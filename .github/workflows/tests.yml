@@ -39,7 +39,8 @@ jobs:
       - run: python -m pytest -q -rs
 
   frontend:
-    name: Frontend (Jest)
+    # The name is a required check in the branch rules for main: keep it in step.
+    name: Frontend (Vitest)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -48,10 +49,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
-      - run: npm test -- --watchAll=false
-        env:
-          CI: true
+      - run: npm test
+      # The backend serves this build: check that it still builds.
+      - run: npm run build
+      # And that it works in real browsers, including WebKit (Safari's engine).
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:browser

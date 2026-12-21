@@ -1,11 +1,14 @@
 """Which network interface the backend listens on, and which pages may call it.
 
 Two modes:
-- local (default): only this computer can reach the API, from http://localhost:3000.
+- local (default): only this computer can reach the server.
 - remote (ART_EXHIBITOR_REMOTE=1): other devices on the same network can too, e.g. a
-  phone used as a remote. The API listens on every interface and accepts pages served
-  from a private network address (192.168.x.x, 10.x.x.x, 172.16–31.x.x) or a .local
-  name on port 3000, so nothing needs editing when the computer's IP address changes.
+  phone used as a remote. The server listens on every interface.
+
+The server serves the page itself, so the page and the API share an address and need
+no CORS. CORS is for a page served from elsewhere (VITE_API_URL): from
+http://localhost:3000, and in remote mode from a private network address (192.168.x.x,
+10.x.x.x, 172.16–31.x.x) or a .local name on port 3000.
 
 FLASK_HOST and CORS_ORIGINS still work in both modes, to override or add to these.
 """
