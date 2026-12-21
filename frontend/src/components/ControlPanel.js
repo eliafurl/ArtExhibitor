@@ -9,6 +9,7 @@ import {
   focusRing,
   FullScreenContext,
   IconButton,
+  MiddleEllipsis,
   Row,
   RowList,
   StatusLine,
@@ -269,9 +270,7 @@ function WalletsTab({ wallets, walletNFTs = [], loading = false, onAddWallet, on
               />
             ) : (
               <Row key={wallet}>
-                <span className="min-w-0 flex-1 truncate font-mono text-base" title={wallet}>
-                  {wallet}
-                </span>
+                <MiddleEllipsis text={wallet} className="flex-1 font-mono text-base" />
                 <WalletStatus group={walletNFTs.find((g) => g.wallet === wallet)} loading={loading} />
                 <IconButton
                   icon={TrashIcon}
